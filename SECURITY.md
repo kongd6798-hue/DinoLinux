@@ -1,3 +1,7 @@
+THE SECURITY PART IS NOT ACTIVE RIGHT NOW
+
+
+
 # Security policy
 
 DinoLinux is an early development project. It is not ready for production and it has
