@@ -86,6 +86,13 @@
     "shutdown_title": "शट डाउन हो रहा है",
     "shutdown_warning": "बिजली न हटाएँ।"
   },
+  "login": {
+    "welcome": "वापसी पर स्वागत है",
+    "username": "उपयोगकर्ता नाम",
+    "wrong_password": "गलत पासवर्ड। फिर से कोशिश करें।",
+    "reboot": "पुनः आरंभ करें",
+    "suspend": "सस्पेंड"
+  },
   "system": {
     "updates_available": "अपडेट उपलब्ध",
     "updates_body": "{count} पैकेज तैयार। लगभग {size} डाउनलोड करना है।",

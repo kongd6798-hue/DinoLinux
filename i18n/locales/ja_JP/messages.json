@@ -86,6 +86,13 @@
     "shutdown_title": "シャットダウン中",
     "shutdown_warning": "電源を抜かないでください。"
   },
+  "login": {
+    "welcome": "おかえりなさい",
+    "username": "ユーザー名",
+    "wrong_password": "パスワードが違います。もう一度お試しください。",
+    "reboot": "再起動",
+    "suspend": "サスペンド"
+  },
   "system": {
     "updates_available": "更新があります",
     "updates_body": "{count} 個のパッケージを準備済みです。約 {size} をダウンロードします。",

@@ -86,6 +86,13 @@
     "shutdown_title": "Kapatılıyor",
     "shutdown_warning": "Gücü kesmeyin."
   },
+  "login": {
+    "welcome": "Tekrar hoş geldiniz",
+    "username": "Kullanıcı adı",
+    "wrong_password": "Yanlış parola. Yeniden deneyin.",
+    "reboot": "Yeniden başlat",
+    "suspend": "Uyku"
+  },
   "system": {
     "updates_available": "Güncellemeler hazır",
     "updates_body": "{count} paket hazır. İndirilecek yaklaşık {size}.",

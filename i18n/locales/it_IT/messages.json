@@ -86,6 +86,13 @@
     "shutdown_title": "Spegnimento in corso",
     "shutdown_warning": "Non staccare l'alimentazione."
   },
+  "login": {
+    "welcome": "Bentornato",
+    "username": "Nome utente",
+    "wrong_password": "Password errata. Riprova.",
+    "reboot": "Riavvia",
+    "suspend": "Sospendi"
+  },
   "system": {
     "updates_available": "Aggiornamenti disponibili",
     "updates_body": "{count} pacchetti pronti. Circa {size} da scaricare.",

@@ -86,6 +86,13 @@
     "shutdown_title": "Vypínání",
     "shutdown_warning": "Neodpojujte napájení."
   },
+  "login": {
+    "welcome": "Vítejte zpět",
+    "username": "Uživatelské jméno",
+    "wrong_password": "Nesprávné heslo. Zkuste to znovu.",
+    "reboot": "Restartovat",
+    "suspend": "Uspat"
+  },
   "system": {
     "updates_available": "Dostupné aktualizace",
     "updates_body": "{count} balíčků připraveno. Ke stažení asi {size}.",

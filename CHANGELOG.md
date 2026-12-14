@@ -8,6 +8,12 @@ calendar versions (`YYYY.MM`).
 
 ### Added
 
+- New login screen, `dino-greeter`: one X11 client (Cairo + Pango) with the brand
+  wallpaper, a frosted rounded panel, a blurred backdrop, the clock, the user
+  medallion, amber focus and hover states, a theme toggle (dark/light) and three
+  system buttons (shut down, restart, suspend). It replaces SLiM.
+- `login` group in the translation catalogue (19 languages): welcome text, user
+  name label, wrong password, restart and suspend.
 - English as the official repository language: all documentation, comments and
   user-facing script messages.
 - `docs/00-project-status.md` with the status of every area and the test evidence.
@@ -23,6 +29,8 @@ calendar versions (`YYYY.MM`).
 ### Removed
 
 - The Italian versions of the documentation. No duplicated files are kept.
+- SLiM and its theme (`/etc/slim.conf`, `/usr/share/slim`): the login is
+  `dino-greeter`.
 
 ## [2026.12] - 2026-12-13
 

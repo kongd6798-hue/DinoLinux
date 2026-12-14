@@ -86,6 +86,13 @@
     "shutdown_title": "Afsluiten bezig",
     "shutdown_warning": "Haal de stroom er niet af."
   },
+  "login": {
+    "welcome": "Welkom terug",
+    "username": "Gebruikersnaam",
+    "wrong_password": "Onjuist wachtwoord. Probeer het opnieuw.",
+    "reboot": "Opnieuw starten",
+    "suspend": "Slaapstand"
+  },
   "system": {
     "updates_available": "Updates beschikbaar",
     "updates_body": "{count} pakketten klaar. Ongeveer {size} te downloaden.",

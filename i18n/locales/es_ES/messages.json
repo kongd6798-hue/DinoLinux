@@ -86,6 +86,13 @@
     "shutdown_title": "Apagando",
     "shutdown_warning": "No desenchufes la alimentación."
   },
+  "login": {
+    "welcome": "Bienvenido de nuevo",
+    "username": "Nombre de usuario",
+    "wrong_password": "Contraseña incorrecta. Inténtalo de nuevo.",
+    "reboot": "Reiniciar",
+    "suspend": "Suspender"
+  },
   "system": {
     "updates_available": "Actualizaciones disponibles",
     "updates_body": "{count} paquetes listos. Unos {size} por descargar.",

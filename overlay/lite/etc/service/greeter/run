@@ -1,15 +1,20 @@
 #!/bin/sh
-# Login grafico SLiM: resta in primo piano, s6 lo sorveglia.
+# dino-greeter: the DinoLinux login screen.
+#
+# The greeter starts its own X server on VT 1 and stops it when the session
+# ends, so s6 only has to keep this process alive: after a logout the login
+# comes back.
 exec 2>&1
 
+# Wait for the video device.
 i=0
 while [ ! -e /dev/dri/card0 ] && [ "$i" -lt 100 ]; do
     sleep 0.1
     i=$((i + 1))
 done
 
-# Xorg prende tastiera e mouse da udev (libinput). Si aspetta che udev
-# abbia finito il coldplug: se X parte prima, resta senza input.
+# Xorg takes keyboard and mouse from udev (libinput). Wait for udev to
+# finish the coldplug: if X starts first, it stays without input.
 i=0
 while [ ! -S /run/udev/control ] && [ "$i" -lt 100 ]; do
     sleep 0.1
@@ -35,4 +40,4 @@ while [ "$i" -lt 150 ]; do
     i=$((i + 1))
 done
 
-exec /usr/bin/slim
+exec /usr/bin/dino-greeter

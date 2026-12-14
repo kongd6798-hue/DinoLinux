@@ -77,6 +77,10 @@ APT_OPTS='-o Acquire::ForceIPv4=true -o Dpkg::Options::=--force-confdef -o Dpkg:
 apt-get \$APT_OPTS update -qq
 apt-get install -y -qq --no-install-recommends \$APT_OPTS \\
     $PKGS
+# SLiM is not used any more: dino-greeter owns the login. Purge it so an
+# older rootfs does not start two login managers.
+apt-get purge -y -qq slim 2>/dev/null || true
+rm -rf /usr/share/slim /etc/slim.conf /etc/service/slim
 apt-get clean" < /dev/null || die "Lite package installation failed"
 rm -f "$R/usr/sbin/policy-rc.d"
 
@@ -105,7 +109,7 @@ mkdir -p "$R/usr/sbin" "$R/usr/bin" "$R/usr/share/xsessions" \
     "$R/etc/udhcpc" "$R/etc/service"
 cp "$ROOT/overlay/lite/sbin/init" "$R/usr/sbin/init"
 cp -a "$ROOT/overlay/lite/etc/." "$R/etc/"
-# Lite uses SLiM on the X server: no getty on VT 1 and no LightDM.
+# Lite uses dino-greeter on the X server: no getty on VT 1 and no LightDM.
 rm -rf "$R/etc/service/getty-tty1" "$R/etc/service/lightdm" \
     "$R/etc/lightdm"
 cp -a "$ROOT/overlay/lite/usr/bin/." "$R/usr/bin/"
@@ -146,16 +150,39 @@ printf '%s\n' '# DinoLinux Lite session startup.' 'dino-session &' \
     > "$R/etc/X11/icewm/startup"
 chmod 0755 "$R/etc/X11/icewm/startup"
 
-# SLiM loads a theme only if it finds panel.png in its directory: without
-# that file it falls back to the default theme (green background, English
-# labels). The panel is SLiM's generic chrome, not a brand image.
-if [ -f "$R/usr/share/slim/themes/dino/slim.theme" ]; then
-    cp "$R/usr/share/slim/themes/default/panel.png" \
-        "$R/usr/share/slim/themes/dino/panel.png"
-    # SLiM loads the wallpaper only from <theme>/background.png.
-    cp "$R/usr/share/dino/wallpaper/dark.png" \
-        "$R/usr/share/slim/themes/dino/background.png"
+# -- 5b. login screen ---------------------------------------------------------
+# dino-greeter is one X11 client (Cairo + Pango). It is compiled here on the
+# build host, where the X11, Cairo and Pango headers are; the rootfs carries
+# the same libraries as Debian packages.
+log "building dino-greeter"
+command -v "${CC:-gcc}" >/dev/null 2>&1 || \
+    die "gcc is needed to build dino-greeter"
+command -v pkg-config >/dev/null 2>&1 || \
+    die "pkg-config is needed to build dino-greeter"
+GREETER_CFLAGS=$(pkg-config --cflags cairo pangocairo x11 xext 2>/dev/null) || \
+    die "missing headers: install libcairo2-dev libpango1.0-dev libx11-dev"
+GREETER_LIBS=$(pkg-config --libs cairo pangocairo x11 xext 2>/dev/null) || \
+    die "missing libraries: install libcairo2-dev libpango1.0-dev libx11-dev"
+# shellcheck disable=SC2086
+"${CC:-gcc}" -O2 -o "$R/usr/bin/dino-greeter" \
+    "$ROOT/packages/dino-greeter/greeter.c" $GREETER_CFLAGS $GREETER_LIBS \
+    -lcrypt -lm || die "dino-greeter did not build"
+chmod 0755 "$R/usr/bin/dino-greeter"
+
+# The greeter reads the same catalogues as the rest of the system.
+if command -v python3 >/dev/null 2>&1; then
+    ( cd "$ROOT" && python3 i18n/tools/build.py >/dev/null )
+    mkdir -p "$R/usr/share/dino/locale" "$R/usr/share/dino/lib"
+    cp "$ROOT"/out/locale/*.json "$R/usr/share/dino/locale/"
+    cp "$ROOT/i18n/lib/i18n.sh" "$R/usr/share/dino/lib/i18n.sh"
 fi
+
+# The chosen language lives in /etc/dino/locale. /etc is read-only on the
+# live image, so the file points to /run like resolv.conf: an installer or a
+# test can change it, and the greeter reads it at start.
+mkdir -p "$R/etc/dino"
+ln -sfn /run/dino-locale "$R/etc/dino/locale"
+printf 'en_US\n' > "$R/etc/dino/locale.default"
 
 # IceWM theme and GTK/icon theme: they come from branding/install.sh.
 mkdir -p "$R/usr/share/icewm/themes"

@@ -86,6 +86,13 @@
     "shutdown_title": "종료 중",
     "shutdown_warning": "전원을 뽑지 마세요."
   },
+  "login": {
+    "welcome": "다시 오신 것을 환영합니다",
+    "username": "사용자 이름",
+    "wrong_password": "비밀번호가 틀렸습니다. 다시 시도하세요.",
+    "reboot": "다시 시작",
+    "suspend": "일시 중단"
+  },
   "system": {
     "updates_available": "업데이트 있음",
     "updates_body": "{count}개 패키지 준비됨. 약 {size}를 내려받습니다.",

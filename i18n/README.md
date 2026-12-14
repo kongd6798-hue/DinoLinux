@@ -40,7 +40,8 @@ make i18n-check                         # QA from the Makefile
 ## Catalogue format
 
 One file per language, with ordered groups: `common`, `errors`, `installer`, `session`,
-`system`, `mockup`, `motd`. Keys are `group.name`. `_meta` holds the language, native
+`login`, `system`, `mockup`, `motd`. Keys are `group.name`. `login` holds the strings
+of the login screen (`dino-greeter`). `_meta` holds the language, native
 name, direction and date and time formats.
 
 Rules:

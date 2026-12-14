@@ -3,7 +3,7 @@
 #
 # Il root e' un squashfs montato in sola lettura dall'initramfs. /var, /tmp,
 # /run, /root e /home sono tmpfs: il sistema puo' scrivere senza overlay.
-# Poi parte s6-svscan, che avvia dbus, udev, lightdm e le console testuali.
+# Then s6-svscan starts dbus, udev, dino-greeter and the text consoles.
 
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export PATH

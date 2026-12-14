@@ -86,6 +86,13 @@
     "shutdown_title": "جارٍ إيقاف التشغيل",
     "shutdown_warning": "لا تفصل الطاقة."
   },
+  "login": {
+    "welcome": "مرحبًا بعودتك",
+    "username": "اسم المستخدم",
+    "wrong_password": "كلمة المرور غير صحيحة. حاول مرة أخرى.",
+    "reboot": "إعادة التشغيل",
+    "suspend": "تعليق"
+  },
   "system": {
     "updates_available": "تحديثات متاحة",
     "updates_body": "{count} حزمة جاهزة. نحو {size} للتنزيل.",

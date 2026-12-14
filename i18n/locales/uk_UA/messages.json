@@ -86,6 +86,13 @@
     "shutdown_title": "Вимкнення",
     "shutdown_warning": "Не від'єднуйте живлення."
   },
+  "login": {
+    "welcome": "З поверненням",
+    "username": "Ім'я користувача",
+    "wrong_password": "Неправильний пароль. Спробуйте ще раз.",
+    "reboot": "Перезавантажити",
+    "suspend": "Призупинити"
+  },
   "system": {
     "updates_available": "Доступні оновлення",
     "updates_body": "{count} пакетів готово. Завантажити близько {size}.",

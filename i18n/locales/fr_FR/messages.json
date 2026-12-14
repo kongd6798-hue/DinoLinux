@@ -86,6 +86,13 @@
     "shutdown_title": "Extinction en cours",
     "shutdown_warning": "Ne débranchez pas l'alimentation."
   },
+  "login": {
+    "welcome": "Bon retour",
+    "username": "Nom d'utilisateur",
+    "wrong_password": "Mot de passe incorrect. Réessayez.",
+    "reboot": "Redémarrer",
+    "suspend": "Veille"
+  },
   "system": {
     "updates_available": "Mises à jour disponibles",
     "updates_body": "{count} paquets prêts. Environ {size} à télécharger.",

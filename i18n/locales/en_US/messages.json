@@ -86,6 +86,13 @@
     "shutdown_title": "Shutting down",
     "shutdown_warning": "Do not unplug the power."
   },
+  "login": {
+    "welcome": "Welcome back",
+    "username": "Username",
+    "wrong_password": "Wrong password. Try again.",
+    "reboot": "Restart",
+    "suspend": "Suspend"
+  },
   "system": {
     "updates_available": "Updates available",
     "updates_body": "{count} packages ready. About {size} to download.",

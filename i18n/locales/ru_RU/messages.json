@@ -86,6 +86,13 @@
     "shutdown_title": "Выключение",
     "shutdown_warning": "Не отключайте питание."
   },
+  "login": {
+    "welcome": "С возвращением",
+    "username": "Имя пользователя",
+    "wrong_password": "Неверный пароль. Попробуйте снова.",
+    "reboot": "Перезагрузить",
+    "suspend": "Спящий режим"
+  },
   "system": {
     "updates_available": "Доступны обновления",
     "updates_body": "{count} пакетов готово. Скачать около {size}.",

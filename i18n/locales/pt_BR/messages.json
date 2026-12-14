@@ -86,6 +86,13 @@
     "shutdown_title": "Desligando",
     "shutdown_warning": "Não retire a alimentação."
   },
+  "login": {
+    "welcome": "Bem-vindo de volta",
+    "username": "Nome de usuário",
+    "wrong_password": "Senha incorreta. Tente de novo.",
+    "reboot": "Reiniciar",
+    "suspend": "Suspender"
+  },
   "system": {
     "updates_available": "Atualizações disponíveis",
     "updates_body": "{count} pacotes prontos. Cerca de {size} para baixar.",

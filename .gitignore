@@ -9,3 +9,6 @@ sources/
 # Branding tools.
 node_modules/
 scripts/brand/.cache/
+
+# Python cache.
+__pycache__/

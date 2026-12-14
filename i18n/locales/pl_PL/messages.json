@@ -86,6 +86,13 @@
     "shutdown_title": "Wyłączanie",
     "shutdown_warning": "Nie odłączaj zasilania."
   },
+  "login": {
+    "welcome": "Witaj ponownie",
+    "username": "Nazwa użytkownika",
+    "wrong_password": "Nieprawidłowe hasło. Spróbuj ponownie.",
+    "reboot": "Uruchom ponownie",
+    "suspend": "Uśpij"
+  },
   "system": {
     "updates_available": "Dostępne aktualizacje",
     "updates_body": "{count} pakietów gotowych. Około {size} do pobrania.",

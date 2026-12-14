@@ -21,6 +21,15 @@ put "$HERE/logo/png/dinolinux-icon-256.png" 0644 /usr/share/pixmaps/dinolinux.pn
 put "$HERE/logo/png/dinolinux-mark-128.png" 0644 /usr/share/icons/hicolor/128x128/apps/dinolinux.png
 put "$HERE/logo/favicon.svg" 0644 /usr/share/dino/logo/favicon.svg
 
+# PNG copies of the logo and of the mark: the login screen (dino-greeter)
+# draws them with Cairo, which reads PNG and not SVG.
+put "$HERE/logo/png/dinolinux-logo-1024.png" 0644 \
+    /usr/share/dino/logo/dinolinux-logo-1024.png
+put "$HERE/logo/png/dinolinux-logo-dark-1024.png" 0644 \
+    /usr/share/dino/logo/dinolinux-logo-dark-1024.png
+put "$HERE/logo/png/dinolinux-mark-256.png" 0644 \
+    /usr/share/dino/logo/png/dinolinux-mark-256.png
+
 # Splash and wallpapers.
 put "$HERE/boot/splash/splash-1920x1080.png" 0644 /usr/share/dino/splash.png
 if [ "$PROFILE" = core ]; then

@@ -86,6 +86,13 @@
     "shutdown_title": "Wird heruntergefahren",
     "shutdown_warning": "Trennen Sie die Stromversorgung nicht."
   },
+  "login": {
+    "welcome": "Willkommen zurück",
+    "username": "Benutzername",
+    "wrong_password": "Falsches Passwort. Versuchen Sie es erneut.",
+    "reboot": "Neu starten",
+    "suspend": "Bereitschaft"
+  },
   "system": {
     "updates_available": "Aktualisierungen verfügbar",
     "updates_body": "{count} Pakete bereit. Etwa {size} zum Herunterladen.",

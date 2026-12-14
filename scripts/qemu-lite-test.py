@@ -4,7 +4,10 @@
 Boots the Lite ISO with a virtio video card, follows the serial console and
 checks, with the QEMU monitor and X11 commands:
 
-  - the graphical login (SLiM) is active and shows the brand wallpaper
+  - the graphical login (dino-greeter) is active and shows the brand wallpaper
+  - a wrong password shows the error, the right one leads to the IceWM desktop
+  - a logout comes back to the login
+  - the theme toggle (light) and a second language (Italian) work
   - the login from the greeter leads to the IceWM desktop
   - the panel is active
   - the wallpaper is loaded (root pixmap + non-empty image)
@@ -198,16 +201,15 @@ class LiteTest:
             self.fail("root login on serial")
             return False
         self.ok("root login on serial")
-        # The X server uses a cookie written by SLiM: root and dino must read
-        # it, or xdotool and xwd are refused ("Authorization required").
-        # xauth used to be missing and the cookie did not exist.
-        out = self.run("[ -f /var/run/slim.auth ] && "
-                       "export XAUTHORITY=/var/run/slim.auth; "
-                       "cp /var/run/slim.auth /home/dino/.Xauthority 2>/dev/null; "
+        # dino-greeter writes the X cookie in /run/dino-greeter.xauth: root
+        # and dino must read it, or xdotool and xwd are refused
+        # ("Authorization required").
+        out = self.run("ls -l /run/dino-greeter.xauth; "
+                       "cp /run/dino-greeter.xauth /home/dino/.Xauthority 2>/dev/null; "
                        "chown dino:dino /home/dino/.Xauthority 2>/dev/null; "
-                       "ls -l /var/run/slim.auth")
+                       "echo XAUTH_END")
         print("xauth: %s" % " ".join(l.strip() for l in out.splitlines()
-                                    if "slim.auth" in l))
+                                    if "xauth" in l or "XAUTH" in l))
         # Shared disk for the screenshots (9p).
         out = self.run("mkdir -p /run/shots; "
                        "mount /dev/vda /run/shots 2>&1; "
@@ -223,7 +225,8 @@ class LiteTest:
         The monitor screendump stays black with virtio-gpu: the X server
         makes the copy and the file goes through the shared disk.
         """
-        out = self.run("DISPLAY=:0 xwd -root -silent -out /run/shots/%s.xwd; "
+        out = self.run("DISPLAY=:0 XAUTHORITY=/run/dino-greeter.xauth "
+                       "xwd -root -silent -out /run/shots/%s.xwd; "
                        "sync; ls -l /run/shots/%s.xwd 2>&1" % (name, name))
         if "not found" in out or "No such file" in out:
             print("xwd: %s" % out.strip().splitlines()[-1])
@@ -298,9 +301,10 @@ class LiteTest:
             return 1
 
         # Login manager, server X, greeter visibile.
-        procs = self.run("pgrep -x slim")
+        procs = self.run("pgrep -x dino-greeter")
         self.check("login manager active", self.last_number(procs) >= 1)
-        text = self.run("DISPLAY=:0 xdpyinfo | head -8")
+        text = self.run("DISPLAY=:0 XAUTHORITY=/run/dino-greeter.xauth "
+                       "xdpyinfo | head -8")
         self.check("X server active", "display" in text.lower()
                    or "dimensions" in text.lower())
 
@@ -318,19 +322,29 @@ class LiteTest:
             m = re.search(r"x:(\d+)", output)
             return int(m.group(1)) if m else -1
 
-        text = self.run("DISPLAY=:0 xdotool getmouselocation")
+        text = self.run("DISPLAY=:0 XAUTHORITY=/run/dino-greeter.xauth "
+                       "xdotool getmouselocation")
         before = pointer_x(text)
         self.monitor("mouse_move 60 40", wait=0.5)
-        text = self.run("DISPLAY=:0 xdotool getmouselocation")
+        text = self.run("DISPLAY=:0 XAUTHORITY=/run/dino-greeter.xauth "
+                       "xdotool getmouselocation")
         after = pointer_x(text)
         self.check("real mouse", after > before, "x %d -> %d" % (before, after))
 
-        # Login from the greeter with the QEMU PS/2 keyboard (sendkey): it goes
-        # through evdev and libinput, not XTEST. default_user is already set and
-        # focus_password puts the cursor on the password field: type only the
-        # password. Typing the user too would end up in the password field and
-        # the login would fail.
+        # Wrong password: the greeter must show the error and must not start
+        # the session.
         time.sleep(1.0)
+        for ch in "wrongpass":
+            self.monitor("sendkey " + key_for(ch), wait=0.06)
+        self.monitor("sendkey ret", wait=0.2)
+        time.sleep(1.5)
+        ppm, png = self.screenshot("02-login-error")
+        self.check("wrong password rejected",
+                   self.last_number(self.run("pgrep -x icewm")) == 0)
+
+        # Right password: the QEMU PS/2 keyboard goes through evdev and
+        # libinput, not XTEST. The greeter cleared the password field and
+        # keeps the cursor there after a failure: type and press Enter.
         for ch in PASSWORD:
             self.monitor("sendkey " + key_for(ch), wait=0.06)
         self.monitor("sendkey ret", wait=0.2)
@@ -344,43 +358,51 @@ class LiteTest:
         self.check("IceWM desktop started", ok)
 
         # Panel: the IceWM taskbar (menu, windows, clock, network).
-        text = self.run("DISPLAY=:0 xwininfo -root -tree | grep -c '\"TaskBar\"'")
+        text = self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
+                       "xwininfo -root -tree | grep -c TaskBar")
         self.check("panel active", self.last_number(text) >= 1)
 
-        text = self.run("DISPLAY=:0 xprop -root _XROOTPMAP_ID _XSETROOT_ID")
+        text = self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
+                       "xprop -root _XROOTPMAP_ID _XSETROOT_ID")
         self.check("wallpaper impostato", "0x" in text or "not found" not in text)
-        ppm, png = self.screenshot("02-desktop")
+        ppm, png = self.screenshot("03-desktop")
         colors, mean = self.stats(ppm)
         self.check("desktop drawn", colors > 50, "%d colours" % colors)
 
         # Terminal with the keyboard shortcut. Keys are sent to X with
         # xdotool: the QEMU sendkey reaches the console, not the X server.
-        self.run("DISPLAY=:0 xdotool key ctrl+alt+t")
+        self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
+                 "xdotool key ctrl+alt+t")
         time.sleep(3)
-        text = self.run("DISPLAY=:0 xdotool search --class xterm | head -1")
+        text = self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
+                       "xdotool search --class xterm | head -1")
         self.check("terminal open", self.last_number(text) > 0)
-        ppm, png = self.screenshot("03-terminale")
+        ppm, png = self.screenshot("04-terminale")
 
         # File manager with the keyboard shortcut.
-        self.run("DISPLAY=:0 xdotool key ctrl+alt+f")
+        self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
+                 "xdotool key ctrl+alt+f")
         time.sleep(3)
-        text = self.run("DISPLAY=:0 xdotool search --class pcmanfm | head -1")
+        text = self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
+                       "xdotool search --class pcmanfm | head -1")
         self.check("file manager open", self.last_number(text) > 0)
-        ppm, png = self.screenshot("04-file")
+        ppm, png = self.screenshot("05-file")
 
-        text = self.run("DISPLAY=:0 wmctrl -l")
+        text = self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority wmctrl -l")
         self.check("windows listed by X", "xterm" in text.lower()
                    or "pcmanfm" in text.lower())
 
         # The wallpaper is drawn by the desktop user's icewmbg: change it as
         # the dino user, not as root.
-        self.run("su - dino -c 'DISPLAY=:0 dino-wallpaper light' 2>&1 | tail -3; echo WP_END")
+        self.run("su - dino -c 'DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
+                 "dino-wallpaper light' 2>&1 | tail -3; echo WP_END")
         time.sleep(3)
-        ppm, png = self.screenshot("05-sfondo-chiaro")
+        ppm, png = self.screenshot("06-sfondo-chiaro")
         colors, mean_light = self.stats(ppm)
         self.check("light wallpaper applied", colors > 50 and mean_light[0] > 90,
                    "%d colours, mean %s" % (colors, mean_light))
-        self.run("su - dino -c 'DISPLAY=:0 dino-wallpaper dark' 2>&1 | tail -3")
+        self.run("su - dino -c 'DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
+                 "dino-wallpaper dark' 2>&1 | tail -3")
 
         # Network: eth0 must have an address from udhcpc.
         # The interface may have a name other than eth0: check any global
@@ -423,9 +445,56 @@ class LiteTest:
                  "'ip -4 addr show scope global; ip route; cat /etc/resolv.conf; "
                  "ping -c1 -W3 1.1.1.1'; DISPLAY=:0 xdotool key Return")
         time.sleep(10)
-        ppm, png = self.screenshot("06-rete")
+        ppm, png = self.screenshot("07-rete")
         self.check("network screenshot", png is not None and
                    os.path.exists(png))
+
+        # Logout: the session ends and the login must come back.
+        self.run("pkill -u dino -x icewm")
+        login_back = False
+        for _ in range(40):
+            time.sleep(1.0)
+            if self.last_number(self.run("pgrep -x dino-greeter")) >= 1:
+                login_back = True
+                break
+        self.check("logout back to login", login_back)
+        time.sleep(2)
+        ppm, png = self.screenshot("08-login-logout")
+        colors, mean = self.stats(ppm)
+        self.check("login drawn after logout", colors > 20,
+                   "%d colours" % colors)
+
+        # Theme toggle: the sun at the top right switches to the light theme.
+        text = self.run("DISPLAY=:0 XAUTHORITY=/run/dino-greeter.xauth "
+                       "xdpyinfo | sed -n 's/.*dimensions: *//p'")
+        width = 1024
+        for line in text.splitlines():
+            if "x" in line and line.strip().split("x")[0].isdigit():
+                width = int(line.strip().split("x")[0])
+        self.run("DISPLAY=:0 XAUTHORITY=/run/dino-greeter.xauth "
+                 "xdotool mousemove %d 44 click 1" % (width - 44))
+        time.sleep(2)
+        ppm, png = self.screenshot("09-login-light")
+        colors, mean_light = self.stats(ppm)
+        self.check("light login theme", mean_light[0] > 120,
+                   "mean %s" % (mean_light,))
+
+        # Italian: the language file is on /run for the live image.
+        self.run("echo it_IT > /run/dino-locale; pkill -x dino-greeter; "
+                 "pkill -x Xorg; echo LANG_SET")
+        time.sleep(8)
+        it_ok = False
+        for _ in range(20):
+            time.sleep(1.0)
+            if self.last_number(self.run("pgrep -x dino-greeter")) >= 1:
+                it_ok = True
+                break
+        self.check("greeter restarted (it_IT)", it_ok)
+        time.sleep(2)
+        ppm, png = self.screenshot("10-login-it")
+        colors, mean = self.stats(ppm)
+        self.check("italian login drawn", colors > 20, "%d colours" % colors)
+        self.run("rm -f /run/dino-locale")
 
         # Reboot: the system must come back to the login. The systemd
         # "reboot" is absent (PID 1 is the Lite init): dino-power is used.

@@ -37,7 +37,9 @@ make test-lite              # QEMU boot and desktop checks
 ```
 
 Tools you need: `qemu-system-x86_64`, `grub-mkrescue`, `xorriso`, `mtools`,
-`mksquashfs`, `debootstrap`, `shellcheck`, Python 3 and `netpbm`.
+`mksquashfs`, `debootstrap`, `shellcheck`, Python 3, `netpbm` and, to build the
+login screen, `gcc`, `pkg-config`, `libcairo2-dev`, `libpango1.0-dev` and
+`libx11-dev`.
 
 ## Tests
 

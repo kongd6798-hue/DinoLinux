@@ -86,6 +86,13 @@
     "shutdown_title": "正在關機",
     "shutdown_warning": "請勿拔除電源。"
   },
+  "login": {
+    "welcome": "歡迎回來",
+    "username": "使用者名稱",
+    "wrong_password": "密碼錯誤，請再試一次。",
+    "reboot": "重新啟動",
+    "suspend": "休眠"
+  },
   "system": {
     "updates_available": "有可用更新",
     "updates_body": "{count} 個套件已就緒。約需下載 {size}。",

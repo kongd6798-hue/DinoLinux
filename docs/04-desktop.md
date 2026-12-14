@@ -84,9 +84,33 @@ Audio: **direct ALSA** with `dmix` in `/etc/asound.conf`. PipeWire costs 40-60 M
 much for 1 GB. Apps that require PulseAudio use `apulse` (a shim, ~1 MB).
 
 s6 services: base + `dhcpcd`, `wpa_supplicant` when configured, `zram` (RAM < 2 GB).
-No display manager: login on tty1, `startx` (Xorg with the setuid wrapper) starts
-IceWM. The current Lite build uses SLiM as the graphical login; the switch to `startx`
-is a decision for the Core/Installer phase.
+The graphical login is `dino-greeter`; after the password it starts IceWM through
+`icewm-session`.
+
+### Login screen: `dino-greeter`
+
+`dino-greeter` is one X11 client that draws its own screen with Cairo and Pango.
+It replaces SLiM, which could only scale a background image and a fixed panel.
+
+| Part | Design |
+|---|---|
+| Background | the official wallpaper, dark or light, with a soft vignette |
+| Panel | rounded, translucent, frosted: the wallpaper under it is blurred in software |
+| Clock | time and date at the top, from the date and time format of the catalogue |
+| User | brand medallion as the avatar, user name and session (`IceWM (X11)`) |
+| Fields | user name and password: amber focus, teal hover, text caret |
+| Button | amber, with hover and press animation |
+| Motif | the fossil mark of the logo, repeated faintly on the panel |
+| System | shut down, restart and suspend, as three small buttons at the bottom |
+| Theme | sun or moon button: dark and light |
+| Language | the `login` group of the catalogue, 19 languages |
+
+It starts its own X server on VT 1, reads `/etc/shadow` itself like `dino-sudo`,
+and stops X when the session ends, so a logout comes back to the login.
+`/etc/dino/greeter.conf` sets the theme, the user and, optionally, the language:
+when the line is absent, `/etc/dino/locale` and then `LANG` decide.
+The same binary can draw a frame without X: `dino-greeter --render out.png`
+(for documentation and screenshots, not for the running system).
 
 ## 4. DinoLinux Desktop
 

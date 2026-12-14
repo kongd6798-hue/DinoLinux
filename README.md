@@ -168,7 +168,7 @@ Nothing below is a promise. Each line says what was built, what was tested and h
 | Area | Designed | Implemented | Really tested |
 |---|---|---|---|
 | Core console system (musl, s6, udev, network) | Yes | Yes | QEMU BIOS boot, login, DHCP, ping, reboot, poweroff |
-| Lite desktop (X11, IceWM, SLiM) | Yes | Yes | QEMU boot, graphical login, desktop, file manager, editor, logout |
+| Lite desktop (X11, IceWM, dino-greeter) | Yes | Yes | QEMU boot, graphical login, desktop, file manager, editor, logout |
 | Lite UI refresh (themes, menu, GTK) | Yes | Yes | Screenshots, RAM measurement, `make test-lite` PASS |
 | Package manager `dino-pkg` | Yes | No | Not tested: no code yet |
 | Installer | Yes | No | Not tested: no code yet |

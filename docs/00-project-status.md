@@ -23,6 +23,7 @@ because it compiled.
 |---|---|---|---|---|
 | Core console system | Yes | Yes | QEMU BIOS + UEFI | No |
 | Lite desktop | Yes | Yes | QEMU BIOS | No |
+| Lite login screen (`dino-greeter`) | Yes | Yes | QEMU BIOS: login, wrong password, logout, light theme, Italian | No |
 | Lite UI refresh | Yes | Yes | QEMU, screenshots, RAM | No |
 | x86 32-bit kernel and Core | Yes | Yes | QEMU BIOS | No |
 | x86 32-bit Lite | Yes | No | No | No |
@@ -46,7 +47,7 @@ what it checks and the result of the last run.
 | `make test-net` | DHCP, DNS, ping with virtio-net | PASS |
 | `make test-net-e1000` | The same network checks with Intel e1000 | PASS |
 | `make test-security` | Users, login, sudo/doas, password rules, permissions | PASS |
-| `make test-lite` | Graphical login, desktop, wallpaper, apps, screenshots | PASS |
+| `make test-lite` | Login screen, wrong password, desktop, logout, light theme, Italian, apps, screenshots | PASS |
 
 The Lite test also checks that a light background is applied. Its first version
 reported a false failure because the PPM screen dump was 16-bit; the parser was fixed,
@@ -57,7 +58,7 @@ the threshold was not changed.
 Measured inside the running Lite VM with `free -m` and `ps`. The two runs use the same
 ISO size and the same 1 GB of RAM.
 
-| Run | Used RAM | Processes | Xorg RSS | SLiM RSS | IceWM RSS |
+| Run | Used RAM | Processes | Xorg RSS | Login RSS | IceWM RSS |
 |---|---|---|---|---|---|
 | Before the UI refresh | 74 MB | 72 | 100076 kB | 15024 kB | 11624 kB |
 | After the UI refresh | 74 MB | 73 | 100628 kB | 15108 kB | 11636 kB |
@@ -71,6 +72,11 @@ Real QEMU screen dumps, stored in `docs/images/`:
 
 | File | Content |
 |---|---|
+| `login-dark.png` | Login, dark theme: frosted panel, clock, user medallion, amber focus |
+| `login-error.png` | Login after a wrong password: red message, field cleared |
+| `login-light.png` | Login, light theme, after the sun button |
+| `login-it.png` | Login in Italian (`Bentornato`, `Nome utente`, `Accedi`) |
+| `login-logout.png` | Login again after a logout from IceWM |
 | `lite-desktop.png` | Desktop with the dark taskbar and the amber start button |
 | `lite-menu.png` | Application menu with internal IceWM icons |
 | `lite-file-manager.png` | File manager with centred title and amber window buttons |
