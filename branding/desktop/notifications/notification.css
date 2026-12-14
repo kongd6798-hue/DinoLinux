@@ -1,0 +1,65 @@
+/* DinoLinux - notifiche.
+   Design: riquadro ink-soft, bordo linea, icona 20 px, testo breve.
+   Nessuna ombra grande e nessuna animazione oltre i 160 ms. */
+
+.dino-notify-demo {
+  background: #10161e url("../../wallpaper/png/dinolinux-dark-1920x1080.png") center / cover;
+  min-height: 100vh;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.dino-notify {
+  display: flex;
+  gap: 12px;
+  width: min(360px, 92vw);
+  padding: 12px 12px 12px 14px;
+  background: #1b222c;
+  border: 1px solid #2a323d;
+  border-left: 2px solid #e8a33d;
+  border-radius: 10px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+  color: #d7dce4;
+}
+
+.dino-notify.critical { border-left-color: #c0553f; }
+
+.dino-notify img {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  margin-top: 2px;
+}
+
+.dino-notify-body { flex: 1; min-width: 0; }
+
+.dino-notify-title {
+  color: #f4f1ea;
+  font-weight: 600;
+  font-size: 13px;
+  margin-bottom: 2px;
+}
+
+.dino-notify-text {
+  color: #98a2b0;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.dino-notify-actions { display: flex; gap: 8px; margin-top: 10px; }
+.dino-notify-actions .dino-btn { padding: 5px 12px; font-size: 12px; }
+
+.dino-notify-close {
+  background: none;
+  border: 0;
+  color: #6e7885;
+  font-size: 18px;
+  line-height: 1;
+  padding: 2px 4px;
+  cursor: pointer;
+  align-self: flex-start;
+}
+.dino-notify-close:hover { color: #e8a33d; }

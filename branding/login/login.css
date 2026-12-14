@@ -1,0 +1,72 @@
+/* DinoLinux - schermate di accesso, blocco, spegnimento.
+   Usa brand.css. Sfondo: wallpaper ufficiale. */
+
+body.dino-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #10161e url("../wallpaper/png/dinolinux-dark-1920x1080.png") center / cover no-repeat fixed;
+  overflow: hidden;
+}
+
+.dino-screen::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(80% 70% at 50% 40%, rgba(16, 22, 30, 0.25), rgba(14, 19, 25, 0.86));
+  pointer-events: none;
+}
+
+.dino-login {
+  position: relative;
+  z-index: 1;
+  width: min(380px, 92vw);
+  padding: 28px 26px 22px;
+  background: rgba(22, 27, 34, 0.92);
+  border: 1px solid #2a323d;
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  text-align: center;
+}
+
+.dino-login img.dino-logo { height: 34px; margin: 0 auto 18px; display: block; }
+
+.dino-avatar {
+  width: 64px; height: 64px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  border: 1px solid #2a323d;
+  background: #1b222c;
+  display: grid; place-items: center;
+}
+.dino-avatar img { width: 34px; height: 34px; }
+
+.dino-user { color: #f4f1ea; font-weight: 600; margin-bottom: 2px; }
+.dino-session { color: #98a2b0; font-size: 12px; margin-bottom: 18px; }
+
+.dino-login .dino-field { text-align: left; }
+.dino-login .dino-btn.primary { width: 100%; }
+
+.dino-login-tools {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 16px; color: #98a2b0; font-size: 12px;
+}
+.dino-login-tools button {
+  background: none; border: 0; color: #98a2b0; cursor: pointer; font: inherit;
+  padding: 4px 6px; border-radius: 6px;
+}
+.dino-login-tools button:hover { color: #e8a33d; }
+
+/* --- Blocco schermo ------------------------------------------------------ */
+.dino-lock { text-align: center; position: relative; z-index: 1; }
+.dino-clock { font-size: 76px; font-weight: 200; color: #f4f1ea; letter-spacing: -0.02em; }
+.dino-date { color: #98a2b0; margin-bottom: 26px; }
+.dino-lock .dino-login { width: min(320px, 90vw); }
+
+/* --- Spegnimento -------------------------------------------------------- */
+.dino-shutdown { text-align: center; position: relative; z-index: 1; }
+.dino-shutdown img { width: 84px; height: 84px; margin-bottom: 18px; }
+.dino-shutdown h1 { font-weight: 500; font-size: 20px; color: #d7dce4; margin-bottom: 22px; }
+.dino-shutdown .dino-progress { width: 180px; margin: 0 auto; }
+.dino-shutdown .dino-progress > i { width: 70%; }
+.dino-shutdown small { display: block; margin-top: 14px; color: #6e7885; }

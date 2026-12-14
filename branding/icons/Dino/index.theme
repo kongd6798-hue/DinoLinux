@@ -1,0 +1,26 @@
+[Icon Theme]
+Name=Dino
+Comment=Icone di sistema DinoLinux
+Inherits=Adwaita,hicolor
+Directories=scalable/apps,scalable/places,scalable/status
+
+[scalable/apps]
+Size=24
+MinSize=16
+MaxSize=512
+Type=Scalable
+Context=Applications
+
+[scalable/places]
+Size=24
+MinSize=16
+MaxSize=512
+Type=Scalable
+Context=Places
+
+[scalable/status]
+Size=24
+MinSize=16
+MaxSize=512
+Type=Scalable
+Context=Status

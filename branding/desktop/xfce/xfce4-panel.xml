@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Pannello DinoLinux Desktop: una sola barra in alto, 32 px. -->
+<channel name="xfce4-panel" version="1.0">
+  <property name="configdir" type="string" value="/etc/xdg/xfce4/panel"/>
+  <property name="panels" type="array">
+    <value type="int" value="1"/>
+    <property name="panel-1" type="empty">
+      <property name="position" type="string" value="p=8;x=0;y=0"/>
+      <property name="length" type="double" value="100"/>
+      <property name="position-locked" type="bool" value="true"/>
+      <property name="size" type="uint" value="32"/>
+      <property name="background-alpha" type="uint" value="100"/>
+      <property name="background-style" type="uint" value="1"/>
+      <property name="background-rgba" type="array">
+        <value type="double" value="0.086"/>
+        <value type="double" value="0.106"/>
+        <value type="double" value="0.133"/>
+        <value type="double" value="1.0"/>
+      </property>
+      <property name="plugin-ids" type="array">
+        <value type="int" value="10"/>
+        <value type="int" value="11"/>
+        <value type="int" value="12"/>
+        <value type="int" value="13"/>
+        <value type="int" value="14"/>
+        <value type="int" value="15"/>
+        <value type="int" value="16"/>
+      </property>
+    </property>
+  </property>
+
+  <property name="plugins" type="empty">
+    <property name="plugin-10" type="string" value="whiskermenu">
+      <property name="button-icon" type="string" value="dinolinux"/>
+      <property name="button-title" type="string" value="Menu"/>
+      <property name="show-button-title" type="bool" value="false"/>
+      <property name="favorites" type="array">
+        <value type="string" value="utilities-terminal.desktop"/>
+        <value type="string" value="thunar.desktop"/>
+        <value type="string" value="dino-install.desktop"/>
+        <value type="string" value="dino-update.desktop"/>
+      </property>
+    </property>
+    <property name="plugin-11" type="string" value="launcher">
+      <property name="items" type="array">
+        <value type="string" value="utilities-terminal.desktop"/>
+      </property>
+    </property>
+    <property name="plugin-12" type="string" value="launcher">
+      <property name="items" type="array">
+        <value type="string" value="thunar.desktop"/>
+      </property>
+    </property>
+    <property name="plugin-13" type="string" value="tasklist">
+      <property name="flat-buttons" type="bool" value="true"/>
+      <property name="show-labels" type="bool" value="false"/>
+      <property name="grouping" type="bool" value="true"/>
+    </property>
+    <property name="plugin-14" type="string" value="separator">
+      <property name="expand" type="bool" value="true"/>
+      <property name="style" type="uint" value="0"/>
+    </property>
+    <property name="plugin-15" type="string" value="systray">
+      <property name="size-max" type="uint" value="22"/>
+    </property>
+    <property name="plugin-16" type="string" value="clock">
+      <property name="digital-format" type="string" value="%H:%M"/>
+      <property name="tooltip-format" type="string" value="%A %d %B %Y"/>
+    </property>
+  </property>
+</channel>

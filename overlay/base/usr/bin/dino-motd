@@ -1,0 +1,32 @@
+#!/bin/sh
+# dino-motd - messaggio di benvenuto nella lingua di sistema.
+# Tutto il testo arriva dal catalogo: nessuna frase scritta qui dentro.
+set -u
+
+LIB=${DINO_LIB:-/usr/share/dino/lib/i18n.sh}
+if [ -r "$LIB" ]; then
+    # shellcheck source=/dev/null
+    . "$LIB"
+    i18n_init
+else
+    t() { printf '%s\n' "$1"; }
+fi
+
+version=2026.12
+if [ -r /etc/os-release ]; then
+    _v=$(sed -n 's/^VERSION=//p' /etc/os-release | tr -d '"')
+    [ -n "$_v" ] && version=$_v
+fi
+
+printf '\n%s\n\n%s\n%s\n\n%s\n' \
+    "$(t motd.header version="$version")" \
+    "$(t motd.test)" \
+    "$(t motd.before)" \
+    "$(t motd.commands)"
+
+# I comandi sono codice, non testo: restano uguali in ogni lingua.
+printf '  %s\n' \
+    's6-svstat /etc/service/getty-tty1' \
+    'ip addr' \
+    'poweroff'
+printf '\n'

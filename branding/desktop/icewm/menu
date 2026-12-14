@@ -1,0 +1,15 @@
+# Menu IceWM - DinoLinux Lite
+prog "Terminale" utilities-terminal /usr/bin/xterm -bg "#161B22" -fg "#D7DCE4"
+prog "File" folder /usr/bin/pcmanfm
+prog "Editor" /usr/share/icons/Dino/scalable/apps/preferences-system.svg /usr/bin/mousepad
+prog "Immagini" /usr/share/icons/Dino/scalable/places/folder.svg /usr/bin/feh
+prog "Browser" /usr/share/icons/Dino/scalable/status/network-wired.svg /usr/bin/netsurf
+separator
+prog "Installer" /usr/share/icons/Dino/scalable/apps/dino-installer.svg /usr/bin/dino-install-gui
+prog "Aggiornamenti" /usr/share/icons/Dino/scalable/apps/system-software-update.svg /usr/bin/dino-pkg upgrade
+separator
+prog "Impostazioni" /usr/share/icons/Dino/scalable/apps/preferences-system.svg /usr/bin/dino-settings
+prog "Rete" /usr/share/icons/Dino/scalable/status/network-wireless.svg /usr/bin/dino-net
+separator
+prog "Riavvia" /usr/share/icons/Dino/scalable/apps/system-reboot.svg /sbin/reboot
+prog "Spegni" /usr/share/icons/Dino/scalable/apps/system-shutdown.svg /sbin/poweroff

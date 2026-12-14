@@ -1,0 +1,55 @@
+#!/bin/sh
+# /sbin/init - PID 1 di DinoLinux Lite.
+#
+# Il root e' un squashfs montato in sola lettura dall'initramfs. /var, /tmp,
+# /run, /root e /home sono tmpfs: il sistema puo' scrivere senza overlay.
+# Poi parte s6-svscan, che avvia dbus, udev, lightdm e le console testuali.
+
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+umask 022
+
+mount -t proc proc /proc 2>/dev/null
+mount -t sysfs sysfs /sys 2>/dev/null
+mount -t devtmpfs devtmpfs /dev 2>/dev/null
+mkdir -p /dev/pts /dev/shm /run /tmp
+mount -t devpts devpts /dev/pts 2>/dev/null
+mount -t tmpfs -o mode=1777,nosuid,nodev,noexec tmpfs /dev/shm
+mount -t tmpfs -o mode=1777,nosuid,nodev,noexec tmpfs /tmp
+mount -t tmpfs -o mode=0755,nosuid,nodev,noexec tmpfs /run
+
+# Directory che devono essere scrivibili: sono nel squashfs di sola lettura.
+mount -t tmpfs -o mode=0755 tmpfs /var
+mkdir -p /var/log /var/lib /var/cache /var/tmp /var/spool /var/run
+ln -sfn /run /var/run
+# /etc/resolv.conf punta qui: /etc e' in sola lettura. udhcpc poi lo
+# riscrive con i DNS del server DHCP.
+printf 'nameserver 1.1.1.1\n' > /run/resolv.conf
+mount -t tmpfs -o mode=0755,nosuid,nodev tmpfs /home
+mount -t tmpfs -o mode=0700 tmpfs /root
+
+# Utente dino: /home e' tmpfs, quindi la home va creata a ogni avvio.
+mkdir -p /home/dino
+chown 1000:1000 /home/dino
+chmod 0700 /home/dino
+if [ -d /etc/skel ]; then
+    cp -a /etc/skel/. /home/dino/ 2>/dev/null
+fi
+chown -R 1000:1000 /home/dino 2>/dev/null
+
+hostname -F /etc/hostname 2>/dev/null || hostname dinolinux
+ip link set lo up 2>/dev/null
+
+# Hardening di base.
+sysctl -q -w fs.suid_dumpable=0 2>/dev/null
+sysctl -q -w net.ipv4.conf.all.forwarding=0 2>/dev/null
+sysctl -q -w net.ipv4.conf.all.accept_redirects=0 2>/dev/null
+
+# Supervisore dei servizi. Il root e' in sola lettura: s6-svscan scrive
+# la sua FIFO di controllo nella directory scansionata, quindi si usa una
+# copia scrivibile. /var e' tmpfs senza noexec (/run ce l'ha).
+rm -rf /var/service
+mkdir -p /var/service
+cp -a /etc/service/. /var/service/
+chmod 0755 /var/service /var/service/*
+exec /usr/bin/s6-svscan /var/service

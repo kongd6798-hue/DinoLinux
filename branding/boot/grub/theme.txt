@@ -1,0 +1,70 @@
+# DinoLinux - tema GRUB 2.
+# Installato in /boot/grub/theme/ sulla ISO.
+# Nessun font esterno: usa il font unicode di GRUB.
+
+desktop-image: "background.png"
+desktop-color: "#161B22"
+terminal-font: "Unifont Regular 16"
+title-text: ""
+title-color: "#F4F1EA"
+
++ label {
+    left = 12%
+    top = 20%
+    width = 45%
+    height = 40
+    text = "DinoLinux"
+    font = "Unifont Regular 16"
+    color = "#F4F1EA"
+    align = "left"
+}
+
++ label {
+    left = 12%
+    top = 25%
+    width = 45%
+    height = 24
+    text = "Evolvi."
+    font = "Unifont Regular 16"
+    color = "#98A2B0"
+    align = "left"
+}
+
++ boot_menu {
+    left = 12%
+    top = 34%
+    width = 46%
+    height = 44%
+    item_height = 34
+    item_spacing = 6
+    item_padding = 8
+    item_font = "Unifont Regular 16"
+    item_color = "#C9D1DB"
+    selected_item_color = "#E8A33D"
+    icon_width = 0
+    icon_height = 0
+    scrollbar = false
+}
+
++ progress_bar {
+    id = "__timeout__"
+    left = 12%
+    top = 84%
+    width = 46%
+    height = 6
+    show_text = false
+    bg_color = "#2A323D"
+    fg_color = "#E8A33D"
+    border_color = "#2A323D"
+}
+
++ label {
+    left = 12%
+    top = 88%
+    width = 46%
+    height = 24
+    text = "Premi Invio per avviare subito."
+    font = "Unifont Regular 16"
+    color = "#6E7885"
+    align = "left"
+}

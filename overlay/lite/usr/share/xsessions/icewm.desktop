@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=IceWM
+Name[it]=IceWM
+Comment=DinoLinux Lite session
+Comment[it]=Sessione DinoLinux Lite
+Exec=icewm-session
+Type=Application
+DesktopNames=IceWM

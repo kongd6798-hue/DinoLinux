@@ -1,0 +1,20 @@
+export PATH=/usr/bin:/usr/sbin:/bin:/sbin
+export PS1='\u@\h:\w\$ '
+export EDITOR=vi
+
+umask 022
+
+# Lingua di sistema: en_US, oppure quella scelta nell'installer.
+if [ -r /etc/locale.conf ]; then
+    . /etc/locale.conf
+    export LANG
+fi
+
+# Runtime di traduzione: t <chiave> stampa il testo nella lingua corrente.
+if [ -r /usr/share/dino/lib/i18n.sh ]; then
+    . /usr/share/dino/lib/i18n.sh
+    i18n_init
+fi
+
+# Messaggio di benvenuto localizzato (sostituisce /etc/motd fisso).
+[ -x /usr/bin/dino-motd ] && /usr/bin/dino-motd

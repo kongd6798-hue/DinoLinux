@@ -1,0 +1,11 @@
+# Artefatti di build.
+out/
+sources/
+
+# File temporanei.
+*.part
+*.swp
+
+# Strumenti di branding.
+node_modules/
+scripts/brand/.cache/

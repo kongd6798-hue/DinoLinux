@@ -1,0 +1,4 @@
+# Versione della release e data fissa di build.
+# SOURCE_DATE_EPOCH = 2026-12-01 00:00:00 UTC.
+VERSION=2026.12
+SOURCE_DATE_EPOCH=1796083200

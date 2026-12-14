@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=Dino
+Comment=Tema DinoLinux, costruito su Adwaita
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=Dino
+MetacityTheme=Adwaita
+IconTheme=Dino
+CursorTheme=Dino
+ButtonLayout=:minimize,maximize,close

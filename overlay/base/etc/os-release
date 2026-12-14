@@ -1,0 +1,9 @@
+NAME="DinoLinux"
+ID=dinolinux
+ID_LIKE=""
+VERSION="2026.12"
+VERSION_ID="2026.12"
+PRETTY_NAME="DinoLinux 2026.12 (fase 1)"
+IMAGE_ID=dinolinux
+LOGO=/usr/share/dino/logo/dinolinux-icon.svg
+ANSI_COLOR="1;33;40"

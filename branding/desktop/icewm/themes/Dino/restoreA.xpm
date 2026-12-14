@@ -1,0 +1,28 @@
+/* XPM */
+static char *restoreA[] = {
+/* width height num_colors chars_per_pixel */
+"20 20 4 1",
+"  c None",
+"a c #E8A33D",
+"b c #2A323D",
+"d c #3A4552",
+"    dbbbbbbbbbbd    ",
+"  ddbbbbbbbbbbbbdd  ",
+" dbbbbbbbbbbbbbbbbd ",
+" dbbbbbbbbbbbbbbbbd ",
+"dbbbbbbbbbbbbbbbbbbd",
+"bbbbbbbbaaaaaaabbbbb",
+"bbbbbbbbabbbbbabbbbb",
+"bbbbbbbbabbbbbabbbbb",
+"bbbbbaaaaaaabbabbbbb",
+"bbbbbabbabbabbabbbbb",
+"bbbbbabbabbabbabbbbb",
+"bbbbbabbabbabbabbbbb",
+"bbbbbabbaaaaaaabbbbb",
+"bbbbbabbbbbabbbbbbbb",
+"bbbbbaaaaaaabbbbbbbb",
+"dbbbbbbbbbbbbbbbbbbd",
+" dbbbbbbbbbbbbbbbbd ",
+" dbbbbbbbbbbbbbbbbd ",
+"  ddbbbbbbbbbbbbdd  ",
+"    dbbbbbbbbbbd    "}; 

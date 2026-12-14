@@ -1,0 +1,104 @@
+#!/bin/sh
+# dino-tz - gestione delle zone IANA di DinoLinux.
+#
+#   dino-tz current            zona in uso
+#   dino-tz detect             zona rilevata dal sistema
+#   dino-tz list [testo]       elenco completo o filtrato
+#   dino-tz search <testo>     uguale a list con filtro
+#   dino-tz valid <zona>       esce 0 se la zona esiste nel database IANA
+#   dino-tz set <zona>         scrive /etc/localtime e /etc/timezone
+#
+# Il database completo e' tzdata in /usr/share/zoneinfo. L'elenco in
+# /usr/share/dino/tz/timezones.txt serve per la ricerca e la validazione.
+set -eu
+
+DB=${DINO_TZ_DB:-/usr/share/zoneinfo}
+LIST=${DINO_TZ_LIST:-/usr/share/dino/tz/timezones.txt}
+ZONE_FILE=/etc/timezone
+LOCALTIME=/etc/localtime
+
+usage() {
+    cat <<'EOF'
+uso: dino-tz <comando>
+  current            mostra la zona in uso
+  detect             mostra la zona rilevata
+  list [testo]       elenca le zone, con filtro opzionale
+  search <testo>     cerca una zona
+  valid <zona>       verifica una zona IANA
+  set <zona>         imposta la zona di sistema
+EOF
+}
+
+detect() {
+    if [ -n "${TZ:-}" ]; then
+        printf '%s\n' "$TZ"
+        return 0
+    fi
+    if [ -r "$ZONE_FILE" ]; then
+        _z=$(tr -d '[:space:]' < "$ZONE_FILE")
+        [ -n "$_z" ] && { printf '%s\n' "$_z"; return 0; }
+    fi
+    if [ -L "$LOCALTIME" ]; then
+        _z=$(readlink "$LOCALTIME" | sed 's#^.*/zoneinfo/##')
+        [ -n "$_z" ] && { printf '%s\n' "$_z"; return 0; }
+    fi
+    if [ -r /etc/localtime ] && command -v md5sum >/dev/null 2>&1; then
+        _sum=$(md5sum "$LOCALTIME" | cut -d' ' -f1)
+        if [ -r "$LIST" ]; then
+            while read -r _zone; do
+                [ -f "$DB/$_zone" ] || continue
+                if [ "$(md5sum "$DB/$_zone" | cut -d' ' -f1)" = "$_sum" ]; then
+                    printf '%s\n' "$_zone"
+                    return 0
+                fi
+            done < "$LIST"
+        fi
+    fi
+    printf 'UTC\n'
+}
+
+list_zones() {
+    [ -r "$LIST" ] || { echo "elenco mancante: $LIST" >&2; exit 1; }
+    if [ -n "${1:-}" ]; then
+        grep -i -- "$1" "$LIST" || true
+    else
+        cat "$LIST"
+    fi
+}
+
+valid() {
+    [ -r "$LIST" ] || return 1
+    grep -Fxq -- "$1" "$LIST"
+}
+
+set_zone() {
+    _zone=$1
+    valid "$_zone" || { echo "zona sconosciuta: $_zone" >&2; exit 2; }
+    [ -f "$DB/$_zone" ] || { echo "file di zona mancante: $DB/$_zone" >&2; exit 3; }
+    ln -sfn "$DB/$_zone" "$LOCALTIME"
+    printf '%s\n' "$_zone" > "$ZONE_FILE"
+    echo "$_zone"
+}
+
+cmd=${1:-}
+[ $# -gt 0 ] && shift
+
+case "$cmd" in
+    current) detect ;;
+    detect) detect ;;
+    list) list_zones "${1:-}" ;;
+    search)
+        [ $# -ge 1 ] || { echo "serve un testo da cercare" >&2; exit 2; }
+        list_zones "$1"
+        ;;
+    valid)
+        [ $# -ge 1 ] || exit 2
+        valid "$1"
+        ;;
+    set)
+        [ $# -ge 1 ] || { echo "serve una zona" >&2; exit 2; }
+        set_zone "$1"
+        ;;
+    ''|-h|--help|help) usage ;;
+    *) echo "comando sconosciuto: $cmd" >&2; usage >&2; exit 2 ;;
+esac

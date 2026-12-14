@@ -1,0 +1,45 @@
+# Tema SLiM DinoLinux Lite.
+# Sfondo: il wallpaper di marca, copiato qui come background.png perche'
+# SLiM 1.4 carica lo sfondo solo da <tema>/background.png.
+# Il pannello (panel.png) e' il chrome generico di SLiM.
+# Solo le opzioni che SLiM 1.4 conosce: le altre stampano
+# "Unknown option name" e il tema non viene applicato.
+
+background_style        stretch
+background_color        #0B0F14
+
+# Pannello con i due campi, centrato.
+input_panel_x           50%
+input_panel_y           45%
+input_name_x            394
+input_name_y            142
+input_pass_x            394
+input_pass_y            178
+input_font              DejaVu Sans:size=12
+input_color             #161B22
+
+username_x              270
+username_y              144
+username_msg            Utente
+username_font           DejaVu Sans:size=14
+username_color          #F4F1EA
+
+password_x              270
+password_y              180
+password_msg            Password
+
+welcome_x               50%
+welcome_y               60
+welcome_msg             DinoLinux Lite
+welcome_font            DejaVu Sans:size=28:bold
+welcome_color           #F4F1EA
+
+msg_x                   50%
+msg_y                   80%
+msg_color               #E8A33D
+msg_font                DejaVu Sans:size=10
+
+session_x               50%
+session_y               92%
+session_color           #D7DCE4
+session_font            DejaVu Sans:size=9

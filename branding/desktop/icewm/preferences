@@ -1,0 +1,45 @@
+# IceWM - DinoLinux Lite
+# Barra in alto, 30 px, colori Dino. Nessuna animazione.
+# Titolo finestra piu' alto, icone menu e pannello piu' leggibili.
+
+Theme = "Dino/default.theme"
+IconTheme = "Dino"
+TaskBarAtTop = 1
+TaskBarShowClock = 1
+TaskBarShowCPUStatus = 0
+TaskBarShowNetStatus = 0
+TaskBarShowMailboxStatus = 0
+TaskBarShowWorkspaces = 1
+TaskBarShowWindowList = 1
+TaskBarShowTray = 1
+TaskBarShowWindowTitles = 1
+TaskBarDoubleHeight = 0
+TaskBarHeight = 30
+TaskBarJustify = "left"
+# Il pulsante menu usa l'icona del tema Dino (hamburger ambra).
+ShowMenuButtonIcon = 1
+MenuIconSize = 20
+SmallIconSize = 20
+WorkspaceNames = "1", "2", "3", "4"
+ShowWorkspaceStatus = 1
+DesktopBackgroundImage = "/usr/share/dino/wallpaper/dark.png"
+DesktopBackgroundCenter = 0
+DesktopBackgroundScaled = 1
+DesktopBackgroundColor = "#161B22"
+FontName = "DejaVu Sans"
+FontNameXft = "DejaVu Sans:size=10"
+TitleFontNameXft = "DejaVu Sans:bold:size=10"
+MenuFontNameXft = "DejaVu Sans:size=10"
+TaskBarFontNameXft = "DejaVu Sans:size=10"
+ToolTipFontNameXft = "DejaVu Sans:size=9"
+FocusMode = 1
+AutoRaise = 0
+ClickToFocus = 1
+RaiseOnFocus = 1
+OpaqueMove = 1
+OpaqueResize = 1
+SmartPlacement = 1
+DoubleClickTime = 400
+# Niente effetti: su un Pentium 4 costano e non servono.
+TaskBarShowWindowIcons = 1
+TaskBarShowAllWindows = 0

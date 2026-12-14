@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title data-i18n="installer.done_title"></title>
+  <link rel="icon" href="../../logo/favicon.svg">
+  <link rel="stylesheet" href="../../web/brand.css">
+  <link rel="stylesheet" href="../installer.css">
+</head>
+<body>
+<div class="dino-app dino-installer">
+  <header class="dino-top">
+    <img src="../../logo/dinolinux-logo-dark.svg" alt="DinoLinux">
+    <span class="dino-title" data-i18n="installer.step_done"></span>
+    <span class="dino-spacer"></span>
+    <span class="dino-tag" data-i18n="common.step" data-i18n-vars='{"step":"6","total":"6"}'></span>
+  </header>
+  <div class="dino-body">
+    <nav class="dino-rail">
+      <ol>
+        <li class="done"><span class="n">1</span><span data-i18n="installer.step_welcome"></span></li>
+        <li class="done"><span class="n">2</span><span data-i18n="installer.language_title"></span></li>
+        <li class="done"><span class="n">3</span><span data-i18n="installer.step_disk"></span></li>
+        <li class="done"><span class="n">4</span><span data-i18n="installer.step_user"></span></li>
+        <li class="done"><span class="n">5</span><span data-i18n="common.install"></span></li>
+        <li class="active"><span class="n">6</span><span data-i18n="installer.step_done"></span></li>
+      </ol>
+    </nav>
+    <main class="dino-main">
+      <div class="dino-done">
+        <img src="../../logo/dinolinux-mark.svg" alt="">
+        <h1 data-i18n="installer.done_title"></h1>
+        <p data-i18n="installer.done_body"></p>
+      </div>
+
+      <table class="dino-summary">
+        <tr><th data-i18n="mockup.summary_system"></th><td>DinoLinux 2026.12</td></tr>
+        <tr><th data-i18n="mockup.summary_kernel"></th><td>6.12.121</td></tr>
+        <tr><th data-i18n="mockup.summary_bootloader"></th><td>GRUB 2 (UEFI)</td></tr>
+        <tr><th data-i18n="installer.step_user"></th><td>mario</td></tr>
+        <tr><th data-i18n="mockup.summary_log"></th><td>/var/log/dino-install.log</td></tr>
+      </table>
+    </main>
+  </div>
+  <footer class="dino-footer">
+    <button class="dino-btn ghost" data-i18n="common.save"></button>
+    <span class="dino-spacer"></span>
+    <button class="dino-btn primary" data-i18n="common.restart"></button>
+  </footer>
+</div>
+<script src="../../web/i18n.js"></script>
+</body>
+</html>

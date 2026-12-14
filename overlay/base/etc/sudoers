@@ -1,0 +1,16 @@
+# /etc/sudoers - DinoLinux
+#
+# Sintassi accettata da /usr/bin/sudo (semplificata rispetto a sudo
+# originale): una regola per riga.
+#
+#   utente   ALL=(ALL:ALL) ALL
+#   %gruppo  ALL=(ALL:ALL) ALL
+#
+# La password si chiede sempre: sudo non tiene una cache.
+# La password di root e' quella dell'utente che esegue il comando.
+Defaults env_reset
+Defaults secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+root ALL=(ALL:ALL) ALL
+%wheel ALL=(ALL:ALL) ALL
+%sudo ALL=(ALL:ALL) ALL

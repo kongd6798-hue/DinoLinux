@@ -1,0 +1,18 @@
+#!/bin/sh
+# Client DHCP sulla prima interfaccia di rete diversa da lo.
+# In primo piano: s6 lo sorveglia e lo riavvia se esce.
+
+IFACE=
+for _i in /sys/class/net/*; do
+    _n=${_i##*/}
+    [ "$_n" = lo ] && continue
+    IFACE=$_n
+    break
+done
+
+[ -n "$IFACE" ] || {
+    echo "udhcpc: nessuna interfaccia di rete" >&2
+    exit 1
+}
+
+exec /sbin/udhcpc -f -R -i "$IFACE" -s /etc/udhcpc/default.script

@@ -1,0 +1,29 @@
+#!/bin/sh
+# Rete cablata: indirizzo via DHCP sulla prima interfaccia.
+# Serve iproute2 (ip) o net-tools (ifconfig) nel rootfs: senza uno dei due
+# la scheda resta giu' e udhcpc risponde "Network is down".
+
+IFACE=
+for _i in /sys/class/net/*; do
+    _n=${_i##*/}
+    [ "$_n" = lo ] && continue
+    [ "$_n" = sit0 ] && continue
+    IFACE=$_n
+    break
+done
+[ -n "$IFACE" ] || exit 1
+
+ip link set "$IFACE" up 2>/dev/null || ifconfig "$IFACE" up 2>/dev/null || {
+    echo "udhcpc: $IFACE non portata up (manca ip/ifconfig)?" >&2
+    exit 1
+}
+
+# Aspetta il carrier: al primo avvio il driver puo' essere ancora in prova.
+_i=0
+while [ "$_i" -lt 50 ]; do
+    [ "$(cat "/sys/class/net/$IFACE/carrier" 2>/dev/null)" = 1 ] && break
+    sleep 0.2
+    _i=$((_i + 1))
+done
+
+exec /bin/busybox udhcpc -f -R -i "$IFACE" -s /etc/udhcpc/default.script

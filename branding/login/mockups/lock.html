@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title data-i18n="session.locked"></title>
+  <link rel="icon" href="../../logo/favicon.svg">
+  <link rel="stylesheet" href="../../web/brand.css">
+  <link rel="stylesheet" href="../login.css">
+</head>
+<body class="dino-screen">
+  <main class="dino-lock">
+    <div class="dino-clock" data-dino-clock></div>
+    <div class="dino-date" data-dino-date></div>
+
+    <section class="dino-login">
+      <div class="dino-avatar"><img src="../../logo/dinolinux-mark-dark.svg" alt=""></div>
+      <div class="dino-user">dino</div>
+      <div class="dino-session" data-i18n="session.locked"></div>
+      <label class="dino-field">
+        <span data-i18n="session.password"></span>
+        <input type="password" value="********">
+      </label>
+      <button class="dino-btn primary" type="button" data-i18n="session.unlock"></button>
+      <div class="dino-login-tools">
+        <button type="button" data-i18n="common.cancel"></button>
+        <button type="button" data-i18n="session.switch_user"></button>
+      </div>
+    </section>
+  </main>
+<script src="../../web/i18n.js"></script>
+</body>
+</html>

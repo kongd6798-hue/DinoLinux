@@ -1,0 +1,18 @@
+# Menu IceWM - DinoLinux Lite
+# Voci e testi invariati. Icone interne di IceWM (sempre disponibili),
+# cosi' nessuna voce resta grigia per un'icona mancante.
+
+prog "Terminale" xterm dino-terminal
+prog "File" folder pcmanfm
+prog "Editor" file mousepad
+prog "Immagini" folder gpicview
+separator
+menu "Sfondo" themes {
+    prog "Scuro" themes dino-wallpaper dark
+    prog "Chiaro" themes dino-wallpaper light
+}
+separator
+menu "Sistema" settings {
+    prog "Riavvia" reboot dino-power reboot
+    prog "Spegni" shutdown dino-power shutdown
+}

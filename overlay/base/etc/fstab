@@ -1,0 +1,6 @@
+# /etc/fstab - DinoLinux fase 1
+# Il root e' in RAM. /proc, /sys, /dev, /run e /tmp li monta /sbin/init.
+# Le voci qui sotto servono all'installer e al sistema installato.
+#
+# /dev/sda1  /      ext4  defaults,noatime  0 1
+# /dev/sda2  none   swap  sw                0 0

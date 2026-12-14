@@ -1,0 +1,76 @@
+# Pannello DinoLinux Lite: menu, finestre, orologio, stato rete, spegnimento.
+Global {
+  edge=top
+  allign=left
+  margin=0
+  widthtype=percent
+  width=100
+  height=30
+  transparent=0
+  tintcolor=#161B22
+  alpha=255
+  setdocktype=1
+  setpartial=0
+}
+Plugin {
+  type=menu
+  Config {
+    icon=start-here
+    systemmenu=1
+    separate=0
+  }
+}
+Plugin {
+  type=launchbar
+  Config {
+    Button {
+      image=utilities-terminal
+      tooltip=Terminale
+      action=xterm -bg #161B22 -fg #D7DCE4
+    }
+    Button {
+      image=system-file-manager
+      tooltip=File
+      action=pcmanfm
+    }
+  }
+}
+Plugin {
+  type=taskbar
+  expand=1
+  Config {
+    tooltips=1
+    IconsOnly=0
+    ShowAllDesks=0
+  }
+}
+Plugin {
+  type=tray
+  Config {
+  }
+}
+Plugin {
+  type=netstatus
+  Config {
+    iface=eth0
+    configtool=1
+  }
+}
+Plugin {
+  type=dclock
+  Config {
+    ClockFmt=%H:%M
+    TooltipFmt=%A %d %B %Y
+    BoldFont=1
+  }
+}
+Plugin {
+  type=launchbar
+  Config {
+    Button {
+      image=system-shutdown
+      tooltip=Spegni
+      action=dino-power shutdown
+    }
+  }
+}

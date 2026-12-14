@@ -1,0 +1,8 @@
+# Sorgenti bloccati: sha256  url
+# "-" = hash non ancora registrato. fetch.sh lo calcola, lo stampa e continua.
+# Per fissarlo: esegui make fetch, copia l'hash stampato qui.
+7b2d2012e6ec4014dd5c4762100e110bc48ee03852ca687afde8a21e85d62608  https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.121.tar.xz
+34f9ea6ff8636f2c9241153b9114eefa9e65674a45318ae1ef95bb5f31c53bb2  https://busybox.net/downloads/busybox-1.38.0.tar.bz2
+-  https://skarnet.org/software/skalibs/skalibs-2.16.0.0.tar.gz
+-  https://skarnet.org/software/execline/execline-2.10.0.0.tar.gz
+-  https://skarnet.org/software/s6/s6-2.15.1.1.tar.gz

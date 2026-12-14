@@ -1,0 +1,60 @@
+/* DinoLinux - tema GTK 4.
+   Solo colori e forme essenziali: libadwaita gestisce il resto. */
+
+@define-color window_bg_color #161b22;
+@define-color window_fg_color #d7dce4;
+@define-color view_bg_color #12181f;
+@define-color view_fg_color #f4f1ea;
+@define-color accent_bg_color #e8a33d;
+@define-color accent_fg_color #161b22;
+@define-color accent_color #e8a33d;
+@define-color headerbar_bg_color #1b222c;
+@define-color headerbar_fg_color #f4f1ea;
+@define-color card_bg_color #1b222c;
+@define-color card_fg_color #d7dce4;
+@define-color borders #2a323d;
+@define-color warning_color #d8a431;
+@define-color error_color #c0553f;
+@define-color success_color #4c9a6a;
+
+window,
+.background {
+  background-color: @window_bg_color;
+  color: @window_fg_color;
+}
+
+headerbar {
+  background-color: @headerbar_bg_color;
+  border-bottom: 1px solid @borders;
+  box-shadow: none;
+  min-height: 40px;
+}
+
+button {
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+button:focus {
+  outline-color: alpha(#e8a33d, 0.55);
+}
+
+button.suggested-action {
+  font-weight: 600;
+}
+
+card,
+.frame {
+  border-radius: 10px;
+  border: 1px solid @borders;
+  box-shadow: none;
+}
+
+progressbar progress {
+  background-color: @accent_bg_color;
+}
+
+scrollbar slider {
+  background-color: #3a4552;
+  border-radius: 8px;
+}

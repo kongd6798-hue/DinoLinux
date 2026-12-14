@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title data-i18n="system.updates_available"></title>
+  <link rel="icon" href="../../logo/favicon.svg">
+  <link rel="stylesheet" href="../../web/brand.css">
+  <link rel="stylesheet" href="notification.css">
+</head>
+<body class="dino-notify-demo">
+  <div class="dino-notify" role="status">
+    <img src="../../icons/Dino/scalable/apps/system-software-update.svg" alt="">
+    <div class="dino-notify-body">
+      <div class="dino-notify-title" data-i18n="system.updates_available"></div>
+      <div class="dino-notify-text" data-i18n="system.updates_body" data-i18n-vars='{"count":"12","size":"38 MB"}'></div>
+      <div class="dino-notify-actions">
+        <button class="dino-btn primary" data-i18n="common.install"></button>
+        <button class="dino-btn ghost" data-i18n="common.later"></button>
+      </div>
+    </div>
+    <button class="dino-notify-close" data-i18n-aria-label="common.close">&times;</button>
+  </div>
+
+  <div class="dino-notify">
+    <img src="../../icons/Dino/scalable/status/network-wireless.svg" alt="">
+    <div class="dino-notify-body">
+      <div class="dino-notify-title" data-i18n="system.network_connected"></div>
+      <div class="dino-notify-text" data-i18n="system.network_body" data-i18n-vars='{"host":"dino-pc","ssid":"Casa-5G"}'></div>
+    </div>
+    <button class="dino-notify-close" data-i18n-aria-label="common.close">&times;</button>
+  </div>
+
+  <div class="dino-notify critical">
+    <img src="../../icons/Dino/scalable/status/battery-good.svg" alt="">
+    <div class="dino-notify-body">
+      <div class="dino-notify-title" data-i18n="system.battery_low_title" data-i18n-vars='{"level":"7"}'></div>
+      <div class="dino-notify-text" data-i18n="system.battery_low_body"></div>
+    </div>
+    <button class="dino-notify-close" data-i18n-aria-label="common.close">&times;</button>
+  </div>
+<script src="../../web/i18n.js"></script>
+</body>
+</html>

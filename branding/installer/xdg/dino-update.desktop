@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Aggiornamenti
+Name[en]=Updates
+Comment=Controlla e installa gli aggiornamenti di DinoLinux
+Comment[en]=Check for and install DinoLinux updates
+Exec=dino-pkg update && dino-pkg upgrade
+Icon=system-software-update
+Terminal=true
+Categories=System;
+Keywords=update;upgrade;

@@ -1,0 +1,48 @@
+#!/bin/busybox sh
+# /init - initramfs di DinoLinux Lite.
+#
+# Trova il CD-ROM, monta il squashfs in sola lettura e passa il controllo
+# al vero /sbin/init del sistema.
+
+/bin/busybox --install -s /bin
+export PATH=/bin
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+
+echo "dino-live: avvio"
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev 2>/dev/null
+
+# Aspetta il CD-ROM.
+i=0
+while [ ! -b /dev/sr0 ] && [ "$i" -lt 100 ]; do
+    sleep 0.1
+    i=$((i + 1))
+done
+if [ ! -b /dev/sr0 ]; then
+    echo "dino-live: nessun /dev/sr0"
+    exec sh
+fi
+
+mkdir -p /cdrom /newroot
+if ! mount -t iso9660 -o ro /dev/sr0 /cdrom; then
+    echo "dino-live: ISO non montata"
+    exec sh
+fi
+if [ ! -f /cdrom/live/rootfs.squashfs ]; then
+    echo "dino-live: manca /live/rootfs.squashfs"
+    exec sh
+fi
+
+# squashfs via loop.
+if ! losetup /dev/loop0 /cdrom/live/rootfs.squashfs; then
+    echo "dino-live: losetup non riuscito"
+    exec sh
+fi
+if ! mount -t squashfs -o ro /dev/loop0 /newroot; then
+    echo "dino-live: squashfs non montato"
+    exec sh
+fi
+
+echo "dino-live: root pronto, passo a /sbin/init"
+exec switch_root /newroot /sbin/init

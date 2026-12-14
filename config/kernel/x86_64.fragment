@@ -1,0 +1,79 @@
+# Frammento di configurazione kernel per x86_64.
+# kernel.sh parte da x86_64_defconfig, aggiunge queste righe e lancia olddefconfig.
+# Non e' una config completa: e' un elenco di scelte esplicite.
+
+# --- Moduli e dimensione ---
+CONFIG_MODULES=y
+# Fase 1: nessun modulo caricato a runtime, niente compressione.
+CONFIG_MODULE_COMPRESS_NONE=y
+CONFIG_MODULE_COMPRESS_ZSTD=n
+CONFIG_MODULE_COMPRESS_XZ=n
+CONFIG_MODULE_COMPRESS_GZIP=n
+CONFIG_KALLSYMS=y
+CONFIG_IKCONFIG=y
+CONFIG_IKCONFIG_PROC=y
+# CONFIG_DEBUG_INFO is not set
+
+# --- Boot e filesystem ---
+CONFIG_DEVTMPFS=y
+CONFIG_DEVTMPFS_MOUNT=y
+CONFIG_BLK_DEV_INITRD=y
+CONFIG_RD_GZIP=y
+CONFIG_TMPFS=y
+CONFIG_PROC_FS=y
+CONFIG_SYSFS=y
+CONFIG_BINFMT_MISC=y
+CONFIG_EXT4_FS=y
+CONFIG_ISO9660_FS=y
+CONFIG_SQUASHFS=y
+CONFIG_VFAT_FS=y
+
+# --- Dischi e virtualizzazione (QEMU, NVMe, SATA) ---
+CONFIG_BLK_DEV_SD=y
+CONFIG_ATA=y
+CONFIG_ATA_PIIX=y
+CONFIG_SATA_AHCI=y
+CONFIG_BLK_DEV_NVME=y
+CONFIG_VIRTIO=y
+CONFIG_VIRTIO_PCI=y
+CONFIG_VIRTIO_BLK=y
+CONFIG_VIRTIO_NET=y
+
+# --- Rete ---
+CONFIG_UNIX=y
+CONFIG_INET=y
+CONFIG_PACKET=y
+CONFIG_E1000=y
+CONFIG_E1000E=y
+
+# --- Console, input, USB ---
+CONFIG_SERIAL_8250=y
+CONFIG_SERIAL_8250_CONSOLE=y
+CONFIG_INPUT_EVDEV=y
+CONFIG_USB_XHCI_HCD=y
+CONFIG_USB_EHCI_HCD=y
+CONFIG_USB_STORAGE=y
+
+# --- UEFI ---
+CONFIG_EFI=y
+CONFIG_EFI_STUB=y
+
+# --- Framebuffer e console grafica ---
+# Senza questi, su VGA/EFI senza driver DRM non c'e' /dev/fb0: Xorg non
+# trova schermi ("no screens found") e la console grafica resta nera.
+CONFIG_FB=y
+CONFIG_FB_VESA=y
+CONFIG_FB_EFI=y
+CONFIG_FRAMEBUFFER_CONSOLE=y
+CONFIG_FRAMEBUFFER_CONSOLE_DETECT_PRIMARY=y
+CONFIG_SYSFB=y
+CONFIG_SYSFB_SIMPLEFB=y
+CONFIG_DRM_SIMPLEDRM=y
+CONFIG_DRM_FBDEV_EMULATION=y
+
+# --- Tempo, latenza, sicurezza ---
+CONFIG_HZ_250=y
+CONFIG_NO_HZ_IDLE=y
+CONFIG_PREEMPT_VOLUNTARY=y
+CONFIG_RETPOLINE=y
+CONFIG_MICROCODE=y

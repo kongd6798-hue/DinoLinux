@@ -1,0 +1,18 @@
+#!/bin/sh
+# udev: crea /dev/dri, /dev/input e le regole di hotplug per Xorg.
+#
+# systemd-udevd da solo non fa il coldplug dei dispositivi gia' presenti
+# all'avvio. Senza il trigger, /run/udev/data non ha gli identificatori
+# ID_INPUT e Xorg (libinput) non vede tastiera e mouse. Il trigger parte
+# appena il daemon e' pronto, in parallelo ai servizi.
+mkdir -p /run/udev
+(
+    i=0
+    while [ ! -S /run/udev/control ] && [ "$i" -lt 100 ]; do
+        sleep 0.1
+        i=$((i + 1))
+    done
+    udevadm trigger --type=devices --action=change 2>/dev/null
+    udevadm settle --timeout=20 2>/dev/null
+) &
+exec /usr/lib/systemd/systemd-udevd

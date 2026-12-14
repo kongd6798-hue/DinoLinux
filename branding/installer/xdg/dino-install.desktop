@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Installa DinoLinux
+Name[en]=Install DinoLinux
+Comment=Installa DinoLinux sul disco
+Comment[en]=Install DinoLinux to disk
+Exec=dino-install-gui
+Icon=dinolinux
+Terminal=false
+Categories=System;Settings;
+Keywords=install;setup;installer;
+StartupNotify=true

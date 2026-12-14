@@ -1,0 +1,4 @@
+#!/bin/sh
+# Bus di sistema: serve a LightDM e alle applicazioni GTK.
+mkdir -p /run/dbus
+exec /usr/bin/dbus-daemon --system --nofork --nopidfile

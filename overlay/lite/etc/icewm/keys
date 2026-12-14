@@ -1,0 +1,6 @@
+# Scorciatoie di DinoLinux Lite.
+key "Ctrl+Alt+t" dino-terminal
+key "Ctrl+Alt+f" pcmanfm
+key "Ctrl+Alt+e" mousepad
+key "Ctrl+Alt+q" dino-power shutdown
+key "Alt+Tab" switchkey

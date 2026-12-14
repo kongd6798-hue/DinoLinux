@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title data-i18n="installer.progress_title"></title>
+  <link rel="icon" href="../../logo/favicon.svg">
+  <link rel="stylesheet" href="../../web/brand.css">
+  <link rel="stylesheet" href="../installer.css">
+</head>
+<body>
+<div class="dino-app dino-installer">
+  <header class="dino-top">
+    <img src="../../logo/dinolinux-logo-dark.svg" alt="DinoLinux">
+    <span class="dino-title" data-i18n="installer.progress_title"></span>
+    <span class="dino-spacer"></span>
+    <span class="dino-tag" data-i18n="common.step" data-i18n-vars='{"step":"5","total":"6"}'></span>
+  </header>
+  <div class="dino-body">
+    <nav class="dino-rail">
+      <ol>
+        <li class="done"><span class="n">1</span><span data-i18n="installer.step_welcome"></span></li>
+        <li class="done"><span class="n">2</span><span data-i18n="installer.language_title"></span></li>
+        <li class="done"><span class="n">3</span><span data-i18n="installer.step_disk"></span></li>
+        <li class="done"><span class="n">4</span><span data-i18n="installer.step_user"></span></li>
+        <li class="active"><span class="n">5</span><span data-i18n="common.install"></span></li>
+        <li><span class="n">6</span><span data-i18n="installer.step_done"></span></li>
+      </ol>
+    </nav>
+    <main class="dino-main">
+      <h1 data-i18n="installer.progress_title"></h1>
+      <p class="lead" data-i18n="installer.progress_body"></p>
+
+      <div class="dino-progress dino-progress-big"><i></i></div>
+      <p class="muted mono" data-i18n="installer.progress_step" data-i18n-vars='{"percent":"64"}'></p>
+
+      <div class="dino-log"><span data-i18n="mockup.log_partition" data-i18n-vars='{"disk":"/dev/nvme0n1"}'></span>
+<span data-i18n="mockup.log_format" data-i18n-vars='{"fs":"vfat (ESP)"}'></span>
+<span data-i18n="mockup.log_format" data-i18n-vars='{"fs":"ext4 (/)"}'></span>
+<span data-i18n="mockup.log_extract"></span>
+<span data-i18n="mockup.log_bootloader"></span>
+<span data-i18n="mockup.log_user"></span>
+<span data-i18n="mockup.log_services"></span></div>
+
+    </main>
+  </div>
+  <footer class="dino-footer">
+    <small class="muted mono">/var/log/dino-install.log</small>
+    <span class="dino-spacer"></span>
+    <button class="dino-btn ghost" disabled data-i18n="common.cancel"></button>
+  </footer>
+</div>
+<script src="../../web/i18n.js"></script>
+</body>
+</html>

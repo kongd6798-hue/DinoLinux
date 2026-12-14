@@ -1,0 +1,35 @@
+#!/bin/sh
+# /etc/udhcpc/default.script - configura la rete quando udhcpc riceve
+# un indirizzo. udhcpc passa i dati del server DHCP nelle variabili
+# d'ambiente: ip, subnet, router, dns.
+#
+# Chiamato da: udhcpc -i <iface> -s /etc/udhcpc/default.script
+
+INTERFACE="${interface:-eth0}"
+RESOLV=/etc/resolv.conf
+
+case "$1" in
+    deconfig)
+        # Link senza indirizzo: toglie IP e rotta vecchi.
+        ifconfig "$INTERFACE" 0.0.0.0 2>/dev/null || true
+        ;;
+    bound|renew)
+        ifconfig "$INTERFACE" "$ip" netmask "${subnet:-255.255.255.0}" up
+        if [ -n "${router:-}" ]; then
+            route del default 2>/dev/null || true
+            # Solo il primo router: basta per un sistema a una scheda.
+            for _gw in $router; do
+                route add default gw "$_gw" "$INTERFACE"
+                break
+            done
+        fi
+        : > "$RESOLV"
+        for _ns in ${dns:-}; do
+            echo "nameserver $_ns" >> "$RESOLV"
+        done
+        # Senza DNS dal server DHCP resta un resolver pubblico.
+        [ -s "$RESOLV" ] || echo "nameserver 1.1.1.1" >> "$RESOLV"
+        ;;
+esac
+
+exit 0

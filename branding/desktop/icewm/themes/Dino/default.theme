@@ -1,0 +1,71 @@
+# Tema IceWM Dino: colori, misure e pulsanti PNG.
+# Leggero per scelta: nessuna ombra, nessun effetto, nessuna animazione.
+# Palette DinoLinux: ink/basalt per le superfici, ambra per il focus,
+# teal per i bordi attivi, bone/test per il testo.
+
+ThemeName = "Dino"
+ThemeDescription = "DinoLinux, ambra su ink"
+Look = "flat"
+
+ColorActiveTitleBar = "#202834"
+ColorInactiveTitleBar = "#161B22"
+ColorActiveTitleBarText = "#F4F1EA"
+ColorInactiveTitleBarText = "#98A2B0"
+ColorActiveBorder = "#2F6E6E"
+ColorInactiveBorder = "#232B36"
+ColorNormalBorder = "#232B36"
+
+ColorActiveButton = "#2A323D"
+ColorInactiveButton = "#1B222C"
+ColorActiveButtonText = "#E8A33D"
+ColorInactiveButtonText = "#98A2B0"
+ColorNormalTitleButton = "#161B22"
+ColorNormalTitleButtonText = "#98A2B0"
+
+ColorMenu = "#1B222C"
+ColorNormalMenu = "#1B222C"
+ColorActiveMenuItem = "#E8A33D"
+ColorActiveMenuItemText = "#161B22"
+ColorNormalMenuItemText = "#D7DCE4"
+ColorDisabledMenuItemText = "#6E7885"
+ColorMenuBorder = "#2A323D"
+
+# Taskbar: nomi delle opzioni usati da IceWM.
+ColorDefaultTaskBar = "#12181F"
+ColorNormalTaskBarApp = "#1B222C"
+ColorNormalTaskBarAppText = "#D7DCE4"
+ColorActiveTaskBarApp = "#223B3B"
+ColorActiveTaskBarAppText = "#F4F1EA"
+ColorMinimizedTaskBarApp = "#161B22"
+ColorMinimizedTaskBarAppText = "#98A2B0"
+ColorNormalWorkspaceButton = "#1B222C"
+ColorNormalWorkspaceButtonText = "#98A2B0"
+ColorActiveWorkspaceButton = "#2A323D"
+ColorActiveWorkspaceButtonText = "#E8A33D"
+ColorClock = "#12181F"
+ColorClockText = "#E8A33D"
+ColorNormalButton = "#1B222C"
+ColorNormalButtonText = "#D7DCE4"
+
+ColorToolTip = "#0E1319"
+ColorToolTipText = "#F4F1EA"
+
+ColorActiveMinimizedWindow = "#161B22"
+ColorActiveMinimizedWindowText = "#F4F1EA"
+ColorNormalMinimizedWindow = "#161B22"
+ColorNormalMinimizedWindowText = "#98A2B0"
+
+BorderSizeX = 2
+BorderSizeY = 2
+DlgBorderSizeX = 2
+DlgBorderSizeY = 2
+TitleBarHeight = 28
+TitleBarCentered = 1
+TitleBarJustify = 50
+TitleBarHorzOffset = 10
+TitleBarVertOffset = 0
+GrabButtons = 1
+
+TitleButtonsLeft = "s"
+TitleButtonsRight = "xmi"
+TitleButtonsSupported = "xmis"

@@ -1,0 +1,24 @@
+# Preferenze utente DinoLinux Lite.
+# Integrano /etc/X11/icewm/preferences: la taskbar e' il pannello della
+# sessione, quindi mostra orologio, stato rete, tray e finestre.
+Theme = "Dino/default.theme"
+TaskBarAtTop = 1
+TaskBarHeight = 30
+ShowMenuButtonIcon = 1
+MenuIconSize = 20
+SmallIconSize = 20
+TaskBarFontNameXft = "DejaVu Sans:size=10"
+MenuFontNameXft = "DejaVu Sans:size=10"
+TitleFontNameXft = "DejaVu Sans:bold:size=10"
+TaskBarShowClock = 1
+TaskBarShowNetStatus = 1
+TaskBarShowTray = 1
+TaskBarShowWorkspaces = 1
+TaskBarShowWindowList = 1
+TaskBarShowWindowIcons = 1
+TaskBarShowCPUStatus = 0
+TaskBarShowMailboxStatus = 0
+# Sfondo: si adatta allo schermo, come faceva feh.
+DesktopBackgroundScaled = 1
+DesktopBackgroundCenter = 0
+DesktopBackgroundColor = "#161B22"

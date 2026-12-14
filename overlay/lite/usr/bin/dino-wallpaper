@@ -1,0 +1,53 @@
+#!/bin/sh
+# dino-wallpaper [dark|light]
+#
+# Imposta lo sfondo con feh, usando i PNG di marca gia' installati.
+# La scelta viene ricordata in ~/.config/dino/wallpaper.
+set -u
+
+choice=${1:-}
+case "$choice" in
+    dark | light) ;;
+    "")
+        if [ -r "$HOME/.config/dino/wallpaper" ]; then
+            choice=$(cat "$HOME/.config/dino/wallpaper")
+        fi
+        ;;
+    *)
+        echo "uso: dino-wallpaper [dark|light]" >&2
+        exit 2
+        ;;
+esac
+[ -n "$choice" ] || choice=dark
+
+case "$choice" in
+    dark) file=/usr/share/dino/wallpaper/dark.png ;;
+    light) file=/usr/share/dino/wallpaper/light.png ;;
+esac
+
+if [ ! -r "$file" ]; then
+    echo "dino-wallpaper: manca $file" >&2
+    exit 1
+fi
+
+if command -v feh >/dev/null 2>&1; then
+    feh --no-fehbg --bg-fill "$file" >/dev/null 2>&1
+fi
+
+# Con IceWM attivo lo sfondo lo disegna icewmbg, non feh: si aggiorna la
+# preferenza dell'utente e si riavvia icewmbg, altrimenti resta il vecchio.
+if pgrep -x icewm >/dev/null 2>&1; then
+    prefs="$HOME/.icewm/preferences"
+    mkdir -p "$HOME/.icewm" 2>/dev/null
+    if [ -f "$prefs" ] && grep -q '^DesktopBackgroundImage' "$prefs"; then
+        sed -i "s|^DesktopBackgroundImage = .*|DesktopBackgroundImage = \"$file\"|" "$prefs"
+    else
+        printf 'DesktopBackgroundImage = "%s"\n' "$file" >> "$prefs"
+    fi
+    pkill -x icewmbg >/dev/null 2>&1 || true
+    (icewmbg >/dev/null 2>&1 &)
+fi
+
+mkdir -p "$HOME/.config/dino" 2>/dev/null
+printf '%s\n' "$choice" > "$HOME/.config/dino/wallpaper" 2>/dev/null || true
+exit 0

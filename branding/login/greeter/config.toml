@@ -1,0 +1,17 @@
+# greetd - DinoLinux Desktop (fase 4)
+# tuigreet resta la scelta leggera: nessuna sessione grafica prima del login.
+# Il logo e i colori arrivano dal terminale (palette Dino).
+
+[terminal]
+vt = 1
+
+[default_session]
+# --greeting-file mostra il logo in ASCII e lo slogan;
+# --time mostra data e ora; i colori sono quelli di default del terminale,
+# impostati da dino-splash prima di avviare greetd.
+command = "tuigreet --time --greeting-file /etc/greetd/greeting.txt --asterisks --remember --remember-user-session --user-menu --cmd start-dino-session"
+user = "_greetd"
+
+[initial_session]
+command = ""
+user = ""

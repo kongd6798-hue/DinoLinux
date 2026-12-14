@@ -1,0 +1,44 @@
+/* DinoLinux - variabili colore. Un solo posto da cambiare. */
+:root {
+  --dino-ink: #161b22;
+  --dino-ink-soft: #1b222c;
+  --dino-basalt: #0e1319;
+  --dino-bone: #f4f1ea;
+  --dino-amber: #e8a33d;
+  --dino-amber-deep: #c97f22;
+  --dino-teal: #2f6e6e;
+  --dino-text: #d7dce4;
+  --dino-muted: #98a2b0;
+  --dino-line: #2a323d;
+  --dino-success: #4c9a6a;
+  --dino-warning: #d8a431;
+  --dino-danger: #c0553f;
+
+  --dino-radius: 8px;
+  --dino-radius-lg: 14px;
+  --dino-space: 8px;
+  --dino-font-ui: "Inter", "DejaVu Sans", "Noto Sans", sans-serif;
+  --dino-font-mono: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+  --dino-motion: 160ms;
+}
+
+/* Tema chiaro: stesse variabili, valori invertiti dove serve. */
+[data-dino-theme="light"] {
+  --dino-ink: #f4f1ea;
+  --dino-ink-soft: #ebe6db;
+  --dino-bone: #161b22;
+  --dino-text: #232a33;
+  --dino-muted: #5c6673;
+  --dino-line: #d8d2c5;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-dino-theme="dark"]) {
+    --dino-ink: #f4f1ea;
+    --dino-ink-soft: #ebe6db;
+    --dino-bone: #161b22;
+    --dino-text: #232a33;
+    --dino-muted: #5c6673;
+    --dino-line: #d8d2c5;
+  }
+}

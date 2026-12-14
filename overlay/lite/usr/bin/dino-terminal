@@ -1,0 +1,5 @@
+#!/bin/sh
+# dino-terminal - xterm con i colori della palette Dino.
+# Le scorciatoie di IceWM non passano dal guscio: i colori stanno qui,
+# non nella riga di comando.
+exec xterm -bg "#161B22" -fg "#D7DCE4" -cr "#E8A33D" "$@"

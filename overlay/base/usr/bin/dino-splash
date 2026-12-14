@@ -1,0 +1,28 @@
+#!/bin/sh
+# dino-splash - mostra il logo di avvio sul framebuffer.
+#
+# Usa fbv se e' installato. Senza fbv stampa solo il nome: nessuna
+# dipendenza e nessun ritardo su hardware vecchio.
+# Non e' chiamato dal boot di fase 1: si abilita quando serve.
+
+set -u
+
+LOGO=/usr/share/dino/splash.png
+
+LIB=${DINO_LIB:-/usr/share/dino/lib/i18n.sh}
+if [ -r "$LIB" ]; then
+    # shellcheck source=/dev/null
+    . "$LIB"
+    i18n_init
+else
+    t() { printf '%s\n' "$1"; }
+fi
+
+if [ -f "$LOGO" ] && command -v fbv >/dev/null 2>&1; then
+    # -e esce subito dopo il disegno; -d 1 attende un secondo.
+    exec fbv -e -d 1 "$LOGO"
+fi
+
+printf '\033[2J\033[H'
+printf '\n\n   DinoLinux\n'
+printf '   %s\n\n' "$(t system.boot_loading)"

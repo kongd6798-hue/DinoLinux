@@ -1,0 +1,27 @@
+/* XPM */
+static char *buttonA[] = {
+/* width height num_colors chars_per_pixel */
+"20 20 3 1",
+"  c None",
+"b c #2A323D",
+"d c #3A4552",
+"    dbbbbbbbbbbd    ",
+"  ddbbbbbbbbbbbbdd  ",
+" dbbbbbbbbbbbbbbbbd ",
+" dbbbbbbbbbbbbbbbbd ",
+"dbbbbbbbbbbbbbbbbbbd",
+"bbbbbbbbbbbbbbbbbbbb",
+"bbbbbbbbbbbbbbbbbbbb",
+"bbbbbbbbbbbbbbbbbbbb",
+"bbbbbbbbbbbbbbbbbbbb",
+"bbbbbbbbbbbbbbbbbbbb",
+"bbbbbbbbbbbbbbbbbbbb",
+"bbbbbbbbbbbbbbbbbbbb",
+"bbbbbbbbbbbbbbbbbbbb",
+"bbbbbbbbbbbbbbbbbbbb",
+"bbbbbbbbbbbbbbbbbbbb",
+"dbbbbbbbbbbbbbbbbbbd",
+" dbbbbbbbbbbbbbbbbd ",
+" dbbbbbbbbbbbbbbbbd ",
+"  ddbbbbbbbbbbbbdd  ",
+"    dbbbbbbbbbbd    "}; 

@@ -1,0 +1,38 @@
+#!/bin/sh
+# Login grafico SLiM: resta in primo piano, s6 lo sorveglia.
+exec 2>&1
+
+i=0
+while [ ! -e /dev/dri/card0 ] && [ "$i" -lt 100 ]; do
+    sleep 0.1
+    i=$((i + 1))
+done
+
+# Xorg prende tastiera e mouse da udev (libinput). Si aspetta che udev
+# abbia finito il coldplug: se X parte prima, resta senza input.
+i=0
+while [ ! -S /run/udev/control ] && [ "$i" -lt 100 ]; do
+    sleep 0.1
+    i=$((i + 1))
+done
+
+has_input() {
+    for d in /dev/input/event*; do
+        [ -e "$d" ] || continue
+        udevadm info -q property -n "$d" 2>/dev/null | grep -q '^ID_INPUT=1' && return 0
+    done
+    return 1
+}
+
+i=0
+while [ "$i" -lt 150 ]; do
+    has_input && break
+    if [ "$i" = 20 ]; then
+        udevadm trigger --type=devices --action=change 2>/dev/null
+        udevadm settle --timeout=10 2>/dev/null
+    fi
+    sleep 0.1
+    i=$((i + 1))
+done
+
+exec /usr/bin/slim

@@ -1,0 +1,17 @@
+#!/bin/sh
+# dino-session - avvio della sessione grafica Lite.
+#
+# Eseguito da IceWM all'inizio della sessione (startup).
+# 1. sfondo di marca. 2. nient'altro: il pannello (menu, finestre,
+# orologio, stato rete, spegnimento) e' la taskbar di IceWM con il tema
+# Dino. Un secondo pannello (lxpanel) restava chiaro e copriva la taskbar.
+
+# Colori Dino per xterm (le scorciatoie e il menu lo avviano senza argomenti).
+if command -v xrdb >/dev/null 2>&1; then
+    xrdb -merge /etc/X11/Xresources >/dev/null 2>&1
+fi
+
+# Sfondo: file gia' presenti in /usr/share/dino/wallpaper.
+/usr/bin/dino-wallpaper "${DINO_WALLPAPER:-dark}" >/dev/null 2>&1
+
+exit 0

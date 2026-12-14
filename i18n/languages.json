@@ -1,0 +1,24 @@
+{
+  "default": "en_US",
+  "languages": [
+    { "locale": "en_US", "language": "English", "native": "English", "dir": "ltr" },
+    { "locale": "ar_SA", "language": "Arabic", "native": "العربية", "dir": "rtl" },
+    { "locale": "bn_BD", "language": "Bengali", "native": "বাংলা", "dir": "ltr" },
+    { "locale": "cs_CZ", "language": "Czech", "native": "Čeština", "dir": "ltr" },
+    { "locale": "zh_CN", "language": "Chinese (Simplified)", "native": "中文（简体）", "dir": "ltr" },
+    { "locale": "zh_TW", "language": "Chinese (Traditional)", "native": "中文（繁體）", "dir": "ltr" },
+    { "locale": "ko_KR", "language": "Korean", "native": "한국어", "dir": "ltr" },
+    { "locale": "fr_FR", "language": "French", "native": "Français", "dir": "ltr" },
+    { "locale": "de_DE", "language": "German", "native": "Deutsch", "dir": "ltr" },
+    { "locale": "hi_IN", "language": "Hindi", "native": "हिन्दी", "dir": "ltr" },
+    { "locale": "it_IT", "language": "Italian", "native": "Italiano", "dir": "ltr" },
+    { "locale": "ja_JP", "language": "Japanese", "native": "日本語", "dir": "ltr" },
+    { "locale": "nl_NL", "language": "Dutch", "native": "Nederlands", "dir": "ltr" },
+    { "locale": "pl_PL", "language": "Polish", "native": "Polski", "dir": "ltr" },
+    { "locale": "pt_BR", "language": "Portuguese", "native": "Português (Brasil)", "dir": "ltr" },
+    { "locale": "ru_RU", "language": "Russian", "native": "Русский", "dir": "ltr" },
+    { "locale": "es_ES", "language": "Spanish", "native": "Español", "dir": "ltr" },
+    { "locale": "tr_TR", "language": "Turkish", "native": "Türkçe", "dir": "ltr" },
+    { "locale": "uk_UA", "language": "Ukrainian", "native": "Українська", "dir": "ltr" }
+  ]
+}

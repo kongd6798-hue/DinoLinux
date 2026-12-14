@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title data-i18n="installer.user_title"></title>
+  <link rel="icon" href="../../logo/favicon.svg">
+  <link rel="stylesheet" href="../../web/brand.css">
+  <link rel="stylesheet" href="../installer.css">
+</head>
+<body>
+<div class="dino-app dino-installer">
+  <header class="dino-top">
+    <img src="../../logo/dinolinux-logo-dark.svg" alt="DinoLinux">
+    <span class="dino-title" data-i18n="installer.title"></span>
+    <span class="dino-spacer"></span>
+    <span class="dino-tag" data-i18n="common.step" data-i18n-vars='{"step":"4","total":"6"}'></span>
+  </header>
+  <div class="dino-body">
+    <nav class="dino-rail">
+      <ol>
+        <li class="done"><span class="n">1</span><span data-i18n="installer.step_welcome"></span></li>
+        <li class="done"><span class="n">2</span><span data-i18n="installer.language_title"></span></li>
+        <li class="done"><span class="n">3</span><span data-i18n="installer.step_disk"></span></li>
+        <li class="active"><span class="n">4</span><span data-i18n="installer.step_user"></span></li>
+        <li><span class="n">5</span><span data-i18n="common.install"></span></li>
+        <li><span class="n">6</span><span data-i18n="installer.step_done"></span></li>
+      </ol>
+    </nav>
+    <main class="dino-main">
+      <h1 data-i18n="installer.user_title"></h1>
+      <p class="lead" data-i18n="installer.user_body"></p>
+
+      <div class="dino-grid">
+        <label class="dino-field"><span data-i18n="mockup.full_name"></span><input value="Mario Rossi"></label>
+        <label class="dino-field"><span data-i18n="mockup.username"></span><input value="mario"></label>
+        <label class="dino-field"><span data-i18n="session.password"></span><input type="password" value="********"></label>
+        <label class="dino-field"><span data-i18n="session.password"></span><input type="password" value="********"></label>
+        <label class="dino-field"><span data-i18n="mockup.hostname"></span><input value="dino-pc"></label>
+        <label class="dino-field"><span data-i18n="mockup.autologin"></span>
+          <select>
+            <option data-i18n="mockup.autologin_no"></option>
+            <option data-i18n="mockup.autologin_yes"></option>
+          </select>
+        </label>
+      </div>
+
+      <p class="dino-note warn" data-i18n="installer.user_note"></p>
+    </main>
+  </div>
+  <footer class="dino-footer">
+    <button class="dino-btn ghost" data-i18n="common.back"></button>
+    <span class="dino-spacer"></span>
+    <button class="dino-btn primary" data-i18n="common.next"></button>
+  </footer>
+</div>
+<script src="../../web/i18n.js"></script>
+</body>
+</html>

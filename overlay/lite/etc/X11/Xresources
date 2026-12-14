@@ -1,0 +1,4 @@
+! Colori Dino per xterm (palette ufficiale).
+XTerm*background: #161B22
+XTerm*foreground: #D7DCE4
+XTerm*cursorColor: #E8A33D
