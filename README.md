@@ -190,11 +190,12 @@ are not tracked in git; the release notes quote the measured values.
 | Reboot cycle | `make test-reboot` | PASS |
 | Network (virtio and e1000) | `make test-net`, `make test-net-e1000` | PASS |
 | Users, login, sudo, permissions | `make test-security` | PASS |
-| Lite: login, desktop, apps, screenshots | `make test-lite` | PASS |
+| Lite: login screen, wrong password, logout, light theme, Italian, desktop, apps, network | `make test-lite` | PASS |
 | Lite RAM before/after the UI work | `out/measure-ram.py` | 74 MB used, 72 → 73 processes |
 
-Screenshots of the Lite desktop, menu, file manager and editor are in
-`docs/images/`. They are real QEMU screen dumps, not mockups.
+Screenshots of the login screen (dark, error, light, Italian, after a logout), the
+Lite desktop, menu, file manager and editor are in `docs/images/`. They are real
+QEMU screen dumps, not mockups.
 
 Known unverified item: a light band behind windows in one QEMU screenshot. It is
 probably a QEMU redraw artifact, but it has **not** been confirmed on real hardware.
