@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""DinoLinux - test di sicurezza automatico in QEMU.
+"""DinoLinux - automatic security test in QEMU.
 
-Controlla utenti, login, sudo, password e permessi sulla ISO avviata.
+Checks users, login, sudo, passwords and permissions on the booted ISO.
 
     python3 scripts/qemu-security-test.py --iso out/iso/x86_64/core/latest.iso
     python3 scripts/qemu-security-test.py --iso ... --log out/test-security.log
 
-Il test modifica la password di dino dentro la macchina virtuale (la ISO
-non viene toccata). Codici di uscita: 0 = PASS, 1 = controllo fallito,
-2 = configurazione mancante.
+The test changes the dino password inside the virtual machine (the ISO is
+not touched). Exit codes: 0 = PASS, 1 = failed check, 2 = missing
+configuration.
 """
 
 import argparse
@@ -84,7 +84,7 @@ class SecurityTest:
         return None
 
     def read_until_any(self, patterns, timeout):
-        """Legge finche' compare uno dei pattern. Ritorna il testo o None."""
+        """Read until one of the patterns appears. Returns the text or None."""
         deadline = time.time() + timeout
         seen = ""
         while time.time() < deadline:
@@ -110,12 +110,12 @@ class SecurityTest:
         self.proc.stdin.flush()
 
     def run(self, command, timeout=20):
-        """Esegue un comando e ritorna l'output fino al prompt."""
+        """Run a command and return the output up to the prompt."""
         self.send(command + "\n")
         return self.read_until(PROMPT, timeout) or ""
 
     def run_sudo(self, command, password, timeout=30):
-        """Esegue 'sudo <command>' rispondendo alla richiesta di password."""
+        """Run 'sudo <command>' and answer the password request."""
         self.send("sudo " + command + "\n")
         if self.read_until("password for", 20) is None:
             return ""
@@ -128,39 +128,39 @@ class SecurityTest:
         return self.read_until("login:", timeout) is not None
 
     def send_login(self, user, password):
-        """Scrive utente e password: il prompt 'login:' deve essere gia' visibile."""
+        """Write user and password: the 'login:' prompt must already be visible."""
         self.send(user + "\n")
         if self.read_until("assword:", 20) is None:
             return False
-        # Pausa breve: il programma deve poter spegnere l'eco dei tasti.
+        # Short pause: the program must be able to turn key echo off.
         time.sleep(0.4)
         self.send(password + "\n")
         return True
 
     def login(self, user, password, new_prompt=True):
-        """Login completo. Con new_prompt attende un prompt nuovo."""
+        """Full login. With new_prompt it waits for a new prompt."""
         if new_prompt and not self.wait_login():
             return None
         if not self.send_login(user, password):
             return None
-        # Prompt di /etc/profile: utente@dinolinux:~# oppure ~$. Login e
-        # getty possono svuotare la coda di input: si aspetta il prompt.
+        # /etc/profile prompt: user@dinolinux:~# or ~$. Login and getty may
+        # flush the input queue: wait for the prompt.
         if self.read_until_any(["~# ", "~$ "], 30) is None:
             return None
         return ""
 
     def start_shell(self):
-        """Prompt fisso: lo stesso per root e per dino.
+        """Fixed prompt: the same for root and for dino.
 
-        Il marcatore non compare nel comando stesso (printf), altrimenti la
-        lettura finirebbe sull'eco del comando invece che sul prompt.
+        The marker does not appear in the command itself (printf), otherwise
+        the read would stop at the command echo instead of the prompt.
         """
         self.send("PS1=$(printf 'DINO%s ' '>')\n")
         return self.read_until(PROMPT, 20) is not None
 
     def login_ok(self, user, password, label, new_prompt=True):
         if self.login(user, password, new_prompt) is None:
-            return self.check(label, False, "shell non pronta")
+            return self.check(label, False, "shell not ready")
         return self.check(label, self.start_shell())
 
     def logout(self):
@@ -228,15 +228,15 @@ class SecurityTest:
         text = self.run_sudo("id -u", self.args.password)
         self.check("sudo dino -> root",
                    re.search(r"\n0\s*\n", text) is not None
-                   and "password errata" not in text)
+                   and "wrong password" not in text)
 
         text = self.run_sudo("-u dino id -u", self.args.password)
-        self.check("sudo -u dino", "1000" in text and "password errata" not in text)
+        self.check("sudo -u dino", "1000" in text and "wrong password" not in text)
 
         text = self.run_sudo("id", "sbagliata")
-        self.check("sudo wrong password", "password errata" in text)
+        self.check("sudo wrong password", "wrong password" in text)
 
-        # Cambio password: poi il login con quella nuova lo conferma.
+        # Password change: a later login with the new one confirms it.
         self.send("sudo passwd\n")
         if self.read_until("password for", 20) is None:
             return
@@ -246,16 +246,16 @@ class SecurityTest:
         self.read_until("Retype new password:", 20)
         self.send(self.args.new_password + "\n")
         text = self.read_until(PROMPT, 30) or ""
-        self.check("passwd via sudo", "password aggiornata" in text)
+        self.check("passwd via sudo", "password updated" in text)
 
-        # Password debole: deve essere rifiutata.
+        # Weak password: it must be rejected.
         self.send("sudo passwd\n")
         if self.read_until("password for", 20) is not None:
             self.send(self.args.new_password + "\n")
             self.read_until("New password:", 20)
             self.send("12345678\n")
             text = self.read_until(PROMPT, 20) or ""
-            self.check("weak password rejected", "non accettata" in text)
+            self.check("weak password rejected", "not accepted" in text)
 
     # -- sequenza -------------------------------------------------------
     def run_all(self):
@@ -269,7 +269,7 @@ class SecurityTest:
         )
 
         if not self.wait_login():
-            self.fail("login prompt", "assente")
+            self.fail("login prompt", "missing")
             self.stop()
             return 1
         if not self.login_ok("root", self.args.password, "login root",
@@ -280,8 +280,8 @@ class SecurityTest:
 
         self.check("logout root", self.logout())
 
-        # Password errata: login rifiutato, poi nuovo prompt consumato.
-        self.send_login("dino", "password-sbagliata")
+        # Wrong password: login refused, then the new prompt is consumed.
+        self.send_login("dino", "wrong-password")
         text = self.read_until("incorrect", 15) or ""
         self.check("wrong login rejected", "incorrect" in text.lower())
         self.wait_login(15)
@@ -293,7 +293,7 @@ class SecurityTest:
         self.dino_checks()
         self.check("logout dino", self.logout())
 
-        # La password nuova ora funziona.
+        # The new password now works.
         self.check("login with new password",
                    self.login_ok("dino", self.args.new_password, "new password",
                                  new_prompt=False))
@@ -310,7 +310,7 @@ class SecurityTest:
         self.read_until("Retype new password:", 20)
         self.send(self.args.password + "\n")
         text = self.read_until(PROMPT, 20) or ""
-        self.check("root changes dino password", "password aggiornata" in text)
+        self.check("root changes dino password", "password updated" in text)
 
         self.send("poweroff -f\n")
         text = self.read_until("Power down", 60)
@@ -342,10 +342,10 @@ def main():
     args = ap.parse_args()
 
     if not os.path.isfile(args.iso):
-        print("test: ISO inesistente: %s" % args.iso, file=sys.stderr)
+        print("test: ISO does not exist: %s" % args.iso, file=sys.stderr)
         return 2
     if not os.access("/dev/kvm", os.R_OK):
-        print("test: serve /dev/kvm", file=sys.stderr)
+        print("test: /dev/kvm is needed", file=sys.stderr)
         return 2
 
     test = SecurityTest(args)
@@ -354,7 +354,7 @@ def main():
     finally:
         test.save_log()
     print("")
-    print("risultato: %s" % ("PASS" if rc == 0 else "FAIL"))
+    print("result: %s" % ("PASS" if rc == 0 else "FAIL"))
     return rc
 
 

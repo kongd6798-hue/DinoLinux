@@ -1,13 +1,14 @@
 # 05 — Build system
 
-## 1. Obiettivo
+## 1. Goal
 
-Un comando produce una ISO avviabile per una coppia architettura/profilo, in modo ripetibile.
+One command produces a bootable ISO for an architecture/profile pair, in a repeatable
+way.
 
 ```
 make x86-core          # out/x86/core/dinolinux-core-x86-2026.12.iso
 make x86_64-desktop
-make all               # tutte e 6 le combinazioni
+make all               # all 6 combinations
 ```
 
 ## 2. Pipeline
@@ -18,43 +19,44 @@ fetch ──> toolchain ──> kernel ──> packages ──> rootfs ──> i
 sources/   out/toolchain  out/kernel out/repo    out/rootfs out/iso  out/release
 ```
 
-| Fase | Script | Input | Output |
+| Stage | Script | Input | Output |
 |---|---|---|---|
-| 1. Fetch | `build/fetch.sh` | `sources.lock`, `packages/*/recipe.sh` | `sources/*.tar.*` verificati |
+| 1. Fetch | `build/fetch.sh` | `sources.lock`, `packages/*/recipe.sh` | verified `sources/*.tar.*` |
 | 2. Toolchain | `build/toolchain.sh` | `config/arch/*.conf` | `out/toolchain/<arch>/` |
-| 3. Kernel | `build/kernel.sh` | `config/kernel/*.config` | `out/kernel/<arch>/vmlinuz`, moduli |
-| 4. Pacchetti | `build/packages.sh` | ricette + profilo | `out/repo/<arch>/*.dpk`, `INDEX` |
-| 5. Rootfs | `build/rootfs.sh` | profilo + repo | `out/rootfs/<arch>/<profilo>/` |
+| 3. Kernel | `build/kernel.sh` | `config/kernel/*.config` | `out/kernel/<arch>/vmlinuz`, modules |
+| 4. Packages | `build/packages.sh` | recipes + profile | `out/repo/<arch>/*.dpk`, `INDEX` |
+| 5. Rootfs | `build/rootfs.sh` | profile + repo | `out/rootfs/<arch>/<profile>/` |
 | 6. ISO | `build/iso.sh` | rootfs + kernel + GRUB | `out/iso/*.iso` |
-| 7. Release | `build/release.sh` | ISO + chiavi | checksum, firma, manifest |
+| 7. Release | `build/release.sh` | ISO + keys | checksums, signature, manifest |
 
-Ogni fase è idempotente: se l'output esiste e gli input non sono cambiati, si salta (marker `.done`
-con hash degli input). `make clean-<fase>` forza la ricostruzione.
+Each stage is idempotent: if the output exists and the inputs did not change, it is
+skipped (`.done` marker with the input hash). `make clean-<stage>` forces a rebuild.
 
 ## 3. `build/lib/common.sh`
 
-Funzioni condivise, ~200 righe:
+Shared functions, ~200 lines:
 
 ```sh
-die()        # messaggio + exit 1
-log()        # timestamp + fase
-fetch()      # download in sources/, verifica sha256, ripresa
+die()        # message + exit 1
+log()        # timestamp + stage
+fetch()      # download into sources/, verify sha256, resume
 apply_patches()
-enter_chroot()  # bwrap o chroot con mount controllati
-pkg_install()   # installa un .dpk nel rootfs di lavoro
-run_recipe()    # source recipe.sh, esegue build/package
+enter_chroot()  # bwrap or chroot with controlled mounts
+pkg_install()   # install a .dpk into the working rootfs
+run_recipe()    # source recipe.sh, run build/package
 ```
 
-Regole:
-- `set -eu` e `set -o pipefail` in ogni script.
-- Nessun `sudo`: la build gira come utente normale, con `bwrap`; solo `chroot` richiede root.
-- Tutti i percorsi sono relativi alla radice del repo (`ROOT="$(cd "$(dirname "$0")/.." && pwd)"`).
-- `SOURCE_DATE_EPOCH` da `config/version` o dalla data del commit.
-- Log completi in `out/logs/<fase>-<arch>.log`; a schermo solo l'essenziale.
+Rules:
+- `set -eu` and `set -o pipefail` in every script.
+- No `sudo`: the build runs as a normal user with `bwrap`; only `chroot` needs root.
+- All paths are relative to the repository root
+  (`ROOT="$(cd "$(dirname "$0")/.." && pwd)"`).
+- `SOURCE_DATE_EPOCH` from `config/version` or the commit date.
+- Full logs in `out/logs/<stage>-<arch>.log`; only the essentials on screen.
 
-## 4. Fetch e integrità dei sorgenti
+## 4. Fetch and source integrity
 
-`sources.lock` (generato, versionato):
+`sources.lock` (generated, tracked in git):
 
 ```
 https://musl.libc.org/releases/musl-1.2.5.tar.gz  <sha256>
@@ -62,116 +64,124 @@ https://ftp.gnu.org/gnu/gcc/gcc-14.2.0/gcc-14.2.0.tar.xz  <sha256>
 ...
 ```
 
-- Mirror preferito + fallback (es. `ftpmirror.gnu.org`).
-- Verifica `sha256` **sempre**, anche in cache.
-- Estrazione in `sources/build/`; le patch stanno in `packages/<nome>/patches/*.patch` e sono applicate in ordine.
+- Preferred mirror + fallback (for example `ftpmirror.gnu.org`).
+- Verify `sha256` **always**, even in the cache.
+- Extraction into `sources/build/`; patches live in `packages/<name>/patches/*.patch` and
+  are applied in order.
 
 ## 5. Toolchain
 
 `build/toolchain.sh <arch>`:
-1. Legge `config/arch/<arch>.conf`.
-2. Crea `out/toolchain/<arch>/` con sysroot.
-3. Compila binutils → linux-headers → GCC fase 1 → musl → GCC fase 2 (+libstdc++).
-4. Crea un tarball `out/toolchain/<arch>.tar.zst` come cache.
-5. Verifica con un "hello world" C e C++ compilato ed eseguito.
+1. Reads `config/arch/<arch>.conf`.
+2. Creates `out/toolchain/<arch>/` with a sysroot.
+3. Builds binutils → linux-headers → GCC stage 1 → musl → GCC stage 2 (+libstdc++).
+4. Creates a tarball `out/toolchain/<arch>.tar.zst` as a cache.
+5. Checks it by compiling and running a C and a C++ "hello world".
 
-La toolchain non si ricostruisce a ogni build. La sua versione è nel nome e nell'hash.
+The toolchain is not rebuilt on every build. Its version is in the name and the hash.
 
 ## 6. Kernel
 
 `build/kernel.sh <arch>`:
-1. `make O=out/kernel/<arch> <config>` con la config del repo.
-2. `make -jN` con `CROSS_COMPILE` o nativo nel chroot.
+1. `make O=out/kernel/<arch> <config>` with the repository configuration.
+2. `make -jN` with `CROSS_COMPILE`, or natively in the chroot.
 3. `make modules_install INSTALL_MOD_PATH=out/kernel/<arch>/modules`.
-4. `make firmware_install` filtrato: solo i firmware dei driver abilitati (`config/firmware.list`).
-5. Genera `System.map`, `config`, `vmlinuz`, `modules.tar.zst`.
-6. Firma i moduli con la chiave di build (opzionale, per `module.sig_enforce`).
+4. Filtered `make firmware_install`: only firmware for enabled drivers
+   (`config/firmware.list`).
+5. Generates `System.map`, `config`, `vmlinuz`, `modules.tar.zst`.
+6. Signs the modules with the build key (optional, for `module.sig_enforce`).
 
-Ottimizzazione: build incrementale tra una release e l'altra usando la stessa directory `O=`.
+Optimisation: incremental builds between releases using the same `O=` directory.
 
-## 7. Pacchetti
+## 7. Packages
 
-`build/packages.sh <arch> <profilo>`:
+`build/packages.sh <arch> <profile>`:
 
 ```
-per ogni pacchetto del profilo, in ordine topologico:
-  se il .dpk esiste ed è aggiornato: salta
+for each package of the profile, in topological order:
+  if the .dpk exists and is up to date: skip
   run_recipe:
     fetch, extract, patch
-    build() nel chroot con la toolchain dell'arch
-    package() in $pkgdir
-    genera INFO + FILES + hash
-    crea .dpk con tar --sort=name --mtime=@$SOURCE_DATE_EPOCH
-    aggiunge all'INDICE locale
+    build() in the chroot with the architecture toolchain
+    package() into $pkgdir
+    generate INFO + FILES + hash
+    create .dpk with tar --sort=name --mtime=@$SOURCE_DATE_EPOCH
+    add to the local INDEX
 ```
 
-- Ordine topologico dalle dipendenze `depends`/`makedepends`.
-- Costruire un pacchetto richiede i suoi `depends` già installati nel chroot di build:
-  si usa un "build root" per architettura, aggiornato a ogni pacchetto.
-- `packages.sh` può fare `--only=<pkg>` per iterare su un pacchetto.
-- Gli errori non vengono ignorati: un pacchetto rotto ferma la build del profilo.
+- Topological order from `depends`/`makedepends`.
+- Building a package requires its `depends` already installed in the build chroot: one
+  "build root" per architecture, updated with each package.
+- `packages.sh` accepts `--only=<pkg>` to iterate on one package.
+- Errors are not ignored: a broken package stops the profile build.
 
 ## 8. Rootfs
 
-`build/rootfs.sh <arch> <profilo>`:
-1. Crea `out/rootfs/<arch>/<profilo>/` vuoto.
-2. Installa i pacchetti del profilo con `dino-pkg --root`, offline dal repo locale.
-   (Nella fase 1-2, prima di dino-pkg, si usa `tar` + script; dino-pkg entra in fase 3.)
-3. Copia `overlay/base/` e `overlay/<profilo>/` (configurazioni, script, utenti di default).
-4. Compila il database s6: `s6-rc-compile out/rootfs/.../etc/s6-rc/compiled out/rootfs/.../etc/s6/rc`.
-5. Genera `/etc/fstab` di default, `/etc/hostname`, `/etc/os-release`, `/etc/dino/profile`.
-6. Crea utenti base (`root`, nessun altro) e permessi (`chown -R 0:0` tranne `/home`).
-7. `ldconfig` nel chroot, `depmod`, `fc-cache` se Desktop.
-8. Verifica: nessun file appartenente all'host, nessun percorso assoluto verso `out/`,
-   niente chiavi private, niente `.git`.
-9. Crea `rootfs.tar.zst` per l'installer e la versione squashfs per la ISO.
+`build/rootfs.sh <arch> <profile>`:
+1. Creates an empty `out/rootfs/<arch>/<profile>/`.
+2. Installs the profile packages with `dino-pkg --root`, offline, from the local repo.
+   (In phases 1-2, before `dino-pkg`, `tar` + scripts are used; `dino-pkg` arrives in
+   phase 3.)
+3. Copies `overlay/base/` and `overlay/<profile>/` (configuration, scripts, default
+   users).
+4. Compiles the s6 database:
+   `s6-rc-compile out/rootfs/.../etc/s6-rc/compiled out/rootfs/.../etc/s6/rc`.
+5. Generates the default `/etc/fstab`, `/etc/hostname`, `/etc/os-release` and
+   `/etc/dino/profile`.
+6. Creates the base users (`root`, nobody else) and permissions (`chown -R 0:0` except
+   `/home`).
+7. `ldconfig` in the chroot, `depmod`, `fc-cache` on Desktop.
+8. Checks: no file owned by the host user, no absolute path into `out/`, no private keys,
+   no `.git`.
+9. Creates `rootfs.tar.zst` for the installer and the squashfs version for the ISO.
 
 ## 9. ISO
 
-`build/iso.sh <arch> <profilo>`:
+`build/iso.sh <arch> <profile>`:
 
 ```
-out/iso/dinolinux-<profilo>-<arch>-<data>.iso
+out/iso/dinolinux-<profile>-<arch>-<date>.iso
 ├── boot/grub/grub.cfg          # menu
 ├── boot/vmlinuz
 ├── boot/initramfs.img
 ├── boot/microcode.img
 ├── EFI/BOOT/BOOTX64.EFI        # x86_64
-├── EFI/BOOT/BOOTIA32.EFI       # x86 e Mac 32-bit EFI
-├── isolinux/isolinux.bin       # BIOS legacy
+├── EFI/BOOT/BOOTIA32.EFI       # x86 and Macs with 32-bit EFI
+├── isolinux/isolinux.bin       # legacy BIOS
 ├── isolinux/isolinux.cfg
 ├── dinolinux/rootfs.squashfs
 ├── dinolinux/rootfs.sha256
-└── dinolinux/installer/        # (dentro il rootfs, non duplicato)
+└── dinolinux/installer/        # (inside the rootfs, not duplicated)
 ```
 
-Comando: `grub-mkrescue` con `xorriso` e `mtools`, oppure `xorriso` diretto per controllo fine.
+Command: `grub-mkrescue` with `xorriso` and `mtools`, or `xorriso` directly for fine
+control.
 
-Parametri kernel live:
+Live kernel parameters:
 ```
 quiet loglevel=3 dino.live=1 dino.profile=lite root=live:CDLABEL=DINO_LITE
 ```
 
-- Squashfs: `mksquashfs ... -comp gzip -b 128K -noappend` per x86;
-  `-comp zstd -Xcompression-level 19` per x86_64.
-- Label ISO univoca: `DINO_CORE_X86`, `DINO_LITE_X86_64`, ecc.
-- La ISO è ibrida: `isohybrid` (BIOS) + ESP per UEFI.
+- Squashfs: `mksquashfs ... -comp gzip -b 128K -noappend` for x86;
+  `-comp zstd -Xcompression-level 19` for x86_64.
+- Unique ISO label: `DINO_CORE_X86`, `DINO_LITE_X86_64`, and so on.
+- The ISO is hybrid: `isohybrid` (BIOS) + ESP for UEFI.
 
-## 10. Impostazioni di build riproducibili
+## 10. Reproducible build settings
 
-| Variabile | Valore |
+| Variable | Value |
 |---|---|
-| `SOURCE_DATE_EPOCH` | data della release, fissa |
+| `SOURCE_DATE_EPOCH` | release date, fixed |
 | `TZ` | `UTC` |
 | `LC_ALL` | `C` |
 | `umask` | `022` |
 | tar | `--sort=name --mtime=@$SOURCE_DATE_EPOCH --owner=0 --group=0 --numeric-owner` |
-| squashfs | `-all-root -noappend`, nessun timestamp del host |
-| compilazione | nessun percorso assoluto del host nei binari (`-ffile-prefix-map`) |
-| modulo kernel | `KBUILD_BUILD_TIMESTAMP`, `KBUILD_BUILD_USER=build` |
+| squashfs | `-all-root -noappend`, no host timestamps |
+| compilation | no host absolute paths in binaries (`-ffile-prefix-map`) |
+| kernel module | `KBUILD_BUILD_TIMESTAMP`, `KBUILD_BUILD_USER=build` |
 
-Verifica: `build/release.sh --reproducible` ricostruisce e confronta gli hash. Differenze accettate:
-firma (non deterministica per natura) e ordine di alcuni archivi.
+Check: `build/release.sh --reproducible` rebuilds and compares hashes. Accepted
+differences: the signature (not deterministic by nature) and the order of some archives.
 
 ## 11. Release
 
@@ -184,28 +194,29 @@ out/release/2026.12/
 ├── ...
 ├── SHA256SUMS
 ├── SHA256SUMS.sig           # Ed25519
-├── manifest.json            # versioni pacchetti, kernel, GCC, musl
+├── manifest.json            # package, kernel, GCC and musl versions
 └── CHANGELOG
 ```
 
-`SHA256SUMS` firmato con la chiave di release. `manifest.json` permette di ricostruire
-esattamente la release.
+`SHA256SUMS` is signed with the release key. `manifest.json` makes it possible to
+rebuild the release exactly.
 
 ## 12. CI
 
-Pipeline consigliata (GitHub Actions o GitLab CI, host x86_64 con KVM per i test):
+Recommended pipeline (GitHub Actions or GitLab CI, x86_64 host with KVM for the tests):
 
 1. Lint: `shellcheck`, `make -n`.
-2. Build toolchain (cache).
-3. Build kernel (cache).
-4. Build di un profilo Core per architettura (30-60 min).
-5. Boot test in QEMU: `qemu-system-i386` e `qemu-system-x86_64`, controllo del prompt e di `dino-pkg --version`.
-6. Build completa dei 6 artefatti solo su tag.
+2. Toolchain build (cached).
+3. Kernel build (cached).
+4. Build of one Core profile per architecture (30-60 min).
+5. Boot test in QEMU: `qemu-system-i386` and `qemu-system-x86_64`, check the prompt and
+   `dino-pkg --version`.
+6. Full build of the 6 artifacts only on tags.
 
-I runner gratuiti non bastano per build complete con Desktop (6-10 ore). Serve una macchina dedicata
-o un runner self-hosted con 8 core, 16 GB RAM, 100 GB disco.
+Free runners are not enough for full Desktop builds (6-10 hours). A dedicated machine or
+a self-hosted runner is needed: 8 cores, 16 GB of RAM, 100 GB of disk.
 
-## 13. File da creare in fase 1 (minimo vitale)
+## 13. Files to create in phase 1 (minimum viable)
 
 ```
 Makefile
@@ -230,32 +241,36 @@ packages/s6/recipe.sh
 packages/base-files/recipe.sh
 ```
 
-### Scelte della fase 1 nel repo
+### Phase 1 decisions in the repository
 
-Il codice in `Makefile`, `config/`, `build/`, `packages/` e `overlay/` segue queste regole:
+The code in `Makefile`, `config/`, `build/`, `packages/` and `overlay/` follows these
+rules:
 
-1. **Il kernel si configura con un frammento.** `kernel.sh` parte da `x86_64_defconfig` o
-   `i386_defconfig` e aggiunge `config/kernel/<arch>.fragment`. Una config completa a mano
-   invecchia a ogni versione del kernel.
-2. **Il rootfs vive in un initramfs.** In fase 1 non ci sono squashfs e overlay di root:
-   ~10 MB di busybox + s6 stanno in RAM. Squashfs e overlay entrano in fase 2 con Lite.
-3. **s6-svscan diretto.** PID 1 monta /proc, /sys, /dev, /run, /tmp e avvia `s6-svscan /etc/service`.
-   Si compilano solo `skalibs`, `execline` e `s6`. `s6-rc` e il suo database entrano in fase 2,
-   quando i servizi hanno dipendenze.
-4. **Kernel con il gcc dell'host.** Il kernel non usa la libc. Per x86 servono `gcc-multilib`
-   e le librerie statiche 32 bit. La toolchain musl serve ai pacchetti, non al kernel.
-5. **Hash mancanti dichiarati.** In `sources.lock` i sorgenti skarnet hanno `-` come hash:
-   `fetch.sh` stampa il valore trovato e va copiato nel file.
+1. **The kernel is configured with a fragment.** `kernel.sh` starts from
+   `x86_64_defconfig` or `i386_defconfig` and adds `config/kernel/<arch>.fragment`. A
+   complete hand-written config ages with every kernel version.
+2. **The rootfs lives in an initramfs.** In phase 1 there is no squashfs and no root
+   overlay: ~10 MB of busybox + s6 fit in RAM. Squashfs and overlays arrive in phase 2
+   with Lite.
+3. **Direct s6-svscan.** PID 1 mounts /proc, /sys, /dev, /run and /tmp and starts
+   `s6-svscan /etc/service`. Only `skalibs`, `execline` and `s6` are built. `s6-rc` and
+   its database arrive in phase 2, when services have dependencies.
+4. **Kernel with the host GCC.** The kernel does not use the libc. For x86 you need
+   `gcc-multilib` and the 32-bit static libraries. The musl toolchain serves the
+   packages, not the kernel.
+5. **Missing hashes are declared.** In `sources.lock` the skarnet sources have `-` as
+   their hash: `fetch.sh` prints the value it found, and that value must be copied into
+   the file.
 
-## 14. Problemi previsti
+## 14. Expected problems
 
-| Problema | Soluzione |
+| Problem | Solution |
 |---|---|
-| Build x86 su host x86_64 senza multilib | chroot i686 completo, non `-m32` con la libc dell'host |
-| `grub-mkrescue` manca `mtools`/`xorriso` | dipendenze documentate in `docs/05` e controllo all'avvio |
-| Squashfs lento su Pentium 4 | gzip su x86, block size 128K |
-| ISO > 2 GB e BIOS vecchio | partizione ISO9660 con `-iso-level 3`; Core/Lite restano sotto 1 GB |
-| Moduli kernel mancanti in live | initramfs live dedicato con `modprobe` e udev |
-| Firma: chiave sul server | la build produce artefatti non firmati; la firma avviene su macchina separata |
-| Build non riproducibile per colpa di un pacchetto | `-ffile-prefix-map`, `--sort=name`, patch mirate |
-| Spazio disco | 60 GB per 6 build complete con cache; pulizia automatica di `out/` |
+| x86 build on an x86_64 host without multilib | full i686 chroot, not `-m32` with the host libc |
+| `grub-mkrescue` missing `mtools`/`xorriso` | dependencies documented in `docs/05` and checked at start |
+| Slow squashfs on a Pentium 4 | gzip on x86, 128K block size |
+| ISO > 2 GB and old BIOS | ISO9660 partition with `-iso-level 3`; Core/Lite stay under 1 GB |
+| Kernel modules missing in the live image | dedicated live initramfs with `modprobe` and udev |
+| Signing: key on the server | the build produces unsigned artifacts; signing happens on a separate machine |
+| Non-reproducible build caused by a package | `-ffile-prefix-map`, `--sort=name`, targeted patches |
+| Disk space | 60 GB for 6 complete builds with cache; automatic cleanup of `out/` |

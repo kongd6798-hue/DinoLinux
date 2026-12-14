@@ -1,0 +1,83 @@
+name: Bug report
+description: Report something that does not work as documented.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. Read `docs/00-project-status.md` first: some
+        areas are designed but not implemented yet, and no part of the project
+        has been tested on real hardware.
+
+        Do not report security problems here. Follow `SECURITY.md`.
+
+  - type: input
+    id: version
+    attributes:
+      label: Version or image
+      description: For example `dinolinux-lite-x86_64-2026.12.iso` or a git commit.
+      placeholder: dinolinux-lite-x86_64-2026.12.iso
+    validations:
+      required: true
+
+  - type: dropdown
+    id: profile
+    attributes:
+      label: Profile
+      options:
+        - Core
+        - Lite
+        - Desktop
+        - Build system
+        - Documentation
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Where did it happen?
+      options:
+        - QEMU (BIOS)
+        - QEMU (UEFI)
+        - Real hardware
+        - Build host only
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Boot the ISO with ...
+        2. Run ...
+        3. See ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Include the exact error text or a screenshot.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Output of the test command, `out/logs/` files, or the serial console.
+      render: shell
+    validations:
+      required: false

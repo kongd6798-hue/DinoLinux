@@ -1,4 +1,4 @@
-/* DinoLinux - variabili colore. Un solo posto da cambiare. */
+/* DinoLinux - colour variables. One place to change. */
 :root {
   --dino-ink: #161b22;
   --dino-ink-soft: #1b222c;
@@ -22,7 +22,7 @@
   --dino-motion: 160ms;
 }
 
-/* Tema chiaro: stesse variabili, valori invertiti dove serve. */
+/* Light theme: the same variables, values inverted where needed. */
 [data-dino-theme="light"] {
   --dino-ink: #f4f1ea;
   --dino-ink-soft: #ebe6db;

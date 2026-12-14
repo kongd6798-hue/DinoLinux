@@ -1,9 +1,9 @@
 #!/bin/sh
-# installer/lib/region.sh - lingua, formati e timezone dell'installer.
+# installer/lib/region.sh - installer language, formats and timezones.
 #
-# Funzioni pure: leggono da file o da variabili, scrivono solo in
-# /tmp/dino-install.conf e, con region_apply, nei file di sistema.
-# Non chiamano dialog: la schermata e' in installer/screens/.
+# Pure functions: they read from files or variables and write only to
+# /tmp/dino-install.conf and, with region_apply, to the system files.
+# They do not call dialog: the screen is in installer/screens/.
 #
 #   . installer/lib/region.sh
 #   detected=$(region_detect_timezone)
@@ -17,7 +17,7 @@
 : "${DINO_SYSTEM_KEYBOARD:=/etc/default/keyboard}"
 : "${DINO_LOCALE_CONF:=/etc/locale.conf}"
 
-# region_detect_locale - LANG/LC_ALL, poi /etc/locale.conf, poi en_US.
+# region_detect_locale - LANG/LC_ALL, then /etc/locale.conf, then en_US.
 region_detect_locale() {
     _lang=${DINO_LANG:-${LC_ALL:-${LANG:-}}}
     if [ -z "$_lang" ] && [ -r "$DINO_LOCALE_CONF" ]; then
@@ -32,7 +32,7 @@ region_detect_locale() {
     printf 'en_US\n'
 }
 
-# region_detect_keyboard - XKBLAYOUT, poi KEYMAP, poi "us".
+# region_detect_keyboard - XKBLAYOUT, then KEYMAP, then "us".
 region_detect_keyboard() {
     _kb=
     if [ -r "$DINO_SYSTEM_KEYBOARD" ]; then
@@ -44,7 +44,7 @@ region_detect_keyboard() {
     printf '%s\n' "${_kb:-us}"
 }
 
-# region_detect_timezone - TZ, /etc/timezone, link di /etc/localtime, UTC.
+# region_detect_timezone - TZ, /etc/timezone, the /etc/localtime link, UTC.
 region_detect_timezone() {
     if [ -n "${TZ:-}" ]; then
         printf '%s\n' "$TZ"
@@ -65,13 +65,13 @@ region_detect_timezone() {
     printf 'UTC\n'
 }
 
-# region_country_for_locale <lingua> - primo paese con quella lingua.
+# region_country_for_locale <language> - first country with that language.
 region_country_for_locale() {
     [ -r "$DINO_REGIONS" ] || return 1
     awk -F'\t' -v want="$1" '$1 !~ /^#/ && $2 == want { print $1; exit }' "$DINO_REGIONS"
 }
 
-# region_lookup <codice-paese> - stampa "locale keyboard timezone date time".
+# region_lookup <country-code> - prints "locale keyboard timezone date time".
 region_lookup() {
     [ -r "$DINO_REGIONS" ] || return 1
     awk -F'\t' -v want="$1" '$1 !~ /^#/ && $1 == want {
@@ -79,13 +79,13 @@ region_lookup() {
     }' "$DINO_REGIONS"
 }
 
-# region_countries - elenco "codice<TAB>lingua<TAB>tastiera".
+# region_countries - list "code<TAB>language<TAB>keyboard".
 region_countries() {
     [ -r "$DINO_REGIONS" ] || return 1
     awk -F'\t' '$1 !~ /^#/ { print $1 "\t" $2 "\t" $3 }' "$DINO_REGIONS"
 }
 
-# region_timezones [testo] - tutte le zone IANA, con filtro opzionale.
+# region_timezones [text] - all IANA zones, with an optional filter.
 region_timezones() {
     [ -r "$DINO_TZ_LIST" ] || return 1
     if [ -n "${1:-}" ]; then
@@ -99,14 +99,14 @@ region_valid_timezone() {
     [ -r "$DINO_TZ_LIST" ] && grep -Fxq -- "$1" "$DINO_TZ_LIST"
 }
 
-# region_valid_locale <lingua> - il catalogo esiste?
+# region_valid_locale <language> - does the catalogue exist?
 region_valid_locale() {
     [ -r "$DINO_LOCALE_DIR/$1.json" ] || [ -r "$DINO_LOCALE_DIR/$1.sh" ]
 }
 
-# region_write_conf <file> - scrive le risposte per il motore.
-# Usa REGION_LANG, REGION_KEYBOARD, REGION_COUNTRY, REGION_TIMEZONE,
-# REGION_DATE, REGION_TIME; i valori assenti vengono rilevati.
+# region_write_conf <file> - writes the answers for the engine.
+# Uses REGION_LANG, REGION_KEYBOARD, REGION_COUNTRY, REGION_TIMEZONE,
+# REGION_DATE, REGION_TIME; missing values are detected.
 region_write_conf() {
     _file=$1
     _lang=${REGION_LANG:-$(region_detect_locale)}
@@ -126,8 +126,8 @@ region_write_conf() {
     } >> "$_file"
 }
 
-# region_apply <file> <radice> - applica lingua, tastiera e timezone.
-# <radice> e' / per il sistema live, /target durante l'installazione.
+# region_apply <file> <root> - applies language, keyboard and timezone.
+# <root> is / on the live system and /target during installation.
 region_apply() {
     _conf=$1
     _root=${2:-/}
@@ -155,7 +155,7 @@ region_apply() {
         dino-tz set "$_tz"
     fi
 
-    # La lingua scelta diventa il default del sistema al primo avvio.
+    # The chosen language becomes the system default at first boot.
     printf 'LANG=%s.UTF-8\n' "${_lang%%.*}" > "$_root/etc/dino/locale" 2>/dev/null || true
     printf '%s\n' "${_country:-}" > "$_root/etc/dino/country" 2>/dev/null || true
 }

@@ -1,102 +1,124 @@
 # DinoLinux
 
-Distribuzione Linux leggera, costruita da sorgenti, per x86 (32 bit) e x86_64 (64 bit).
+A light Linux distribution built from source, for x86 (32-bit) and x86_64 (64-bit).
 
-Questo repository contiene il **progetto tecnico** e la documentazione di architettura.
-Il codice si aggiunge fase per fase, seguendo `docs/09-roadmap.md`.
+This repository holds the **technical project** and the architecture documentation.
+Code is added phase by phase, following `docs/09-roadmap.md`.
 
----
-
-## 1. Principi
-
-1. **Una sola codebase.** Le due architetture condividono ricette, configurazione e servizi.
-   Cambiano solo: toolchain, configurazione kernel, profilo di compilazione, nome degli artefatti.
-2. **Niente superfluo.** Ogni processo in background deve avere una giustificazione scritta.
-3. **Boot misurabile.** Obiettivi: 8 s su SSD moderno, 25 s su disco meccanico del 2006.
-4. **RAM bassa.** Core: 40 MB. Lite: 120 MB. Desktop: 450 MB con browser chiuso.
-5. **Aggiornamenti sicuri.** Repository firmati, transazioni con rollback.
-6. **Manutenzione semplice.** Poche eccezioni, nessuna patch non documentata.
+> **Project status: early development. Not ready for production.**
+> Only the Core console system and the Lite desktop have been built and tested, and
+> only inside QEMU. Nothing has been installed on real hardware yet. Read
+> [Project status and proof](#8-project-status-and-proof) before you download anything.
 
 ---
 
-## 2. Decisioni principali
+## 1. How the project is made
 
-| Area | Scelta | Perché |
+DinoLinux is a **human-led project**. A person sets the goals, reviews each change,
+runs the tests and decides what ships. AI is used as a development tool: it helps
+write code, draft the design and edit the documentation. AI output is never
+published without a human review and a real test.
+
+We do not call DinoLinux "AI generated" or "an AI made operating system". That would
+be wrong on two counts: it understates the human work and it overstates what the
+tooling can do on its own.
+
+| What | Who or what does it | Check before it lands |
 |---|---|---|
-| Bootloader | GRUB 2 | BIOS, UEFI 64, UEFI 32 e ISO ibride con un solo strumento. |
-| Kernel | Linux LTS, sorgente upstream | Scrivere un kernel è fuori scala. Vedi §4. |
-| Init | s6 + s6-rc | PID 1 piccolo, supervisione reale, dipendenze tra servizi, RAM minima. |
-| Device manager | udev (build standalone) | NVMe, USB 3, GPU e hotplug funzionano. `mdev` non basta su desktop. |
-| Libc | musl | 600 KB, licenza MIT, avvio rapido, binari statici facili. |
-| Compilatore | GCC | Migliore supporto cross per i686, kernel e pacchetti C++. |
-| Shell | bash (login) + dash (`/bin/sh`) | Compatibilità interattiva e script veloci. |
-| Package manager | `dino-pkg`, scritto in C11 | Un binario statico, nessun runtime da installare. |
-| Formato pacchetto | `.dpk` = tar + zstd + `INFO` | Semplice, ispezionabile, firmabile. |
-| Filesystem | ext4 (installato), squashfs (live) | Affidabile su hardware vecchio, live a bassa RAM. |
-| Rete | ifupdown-ng + dhcpcd + wpa_supplicant | Nessun demone di rete permanente. |
-| Desktop | IceWM (Lite), Xfce (Desktop) | 80 MB e 400 MB di RAM, con X11 stabile su GPU vecchie. |
-| Installer | Motore shell + frontend TUI (dialog) e GUI (yad/GTK3) | Poco codice, una sola logica. |
-| Firma | Ed25519, chiave master offline | Veloce, piccola, verificabile in C. |
+| Goals, scope, priorities | Human maintainer | Roadmap review |
+| Code and documentation drafts | Human, with AI assistance | Human review of the diff |
+| Build and test | Automated scripts, run by a human | Logs stored in `out/logs/` |
+| Bug fixing | Human, with AI assistance | Reproduce, fix, test again |
+| Release decision | Human maintainer | Checklist in `docs/08-security.md` §10 |
 
----
+## 2. Principles
 
-## 3. Cosa NON costruire da zero
+1. **One codebase.** Both architectures share recipes, configuration and services.
+   Only the toolchain, kernel configuration, build profile and artifact names differ.
+2. **Nothing superfluous.** Every background process needs a written justification.
+3. **Measurable boot.** Targets: 8 s on a modern SSD, 25 s on a 2006 mechanical disk.
+4. **Low RAM.** Core: 40 MB. Lite: 120 MB. Desktop: 450 MB with no browser.
+5. **Safe updates.** Signed repositories, transactions with rollback.
+6. **Simple maintenance.** Few exceptions, no undocumented patches.
 
-Questa è la correzione più importante al progetto.
+## 3. Main decisions
 
-| Componente | Verdetto | Motivo |
+| Area | Choice | Why |
 |---|---|---|
-| Kernel | **Non scriverlo.** Usa Linux upstream con configurazione tua. | Un kernel proprio richiede anni, driver per ogni GPU, rete, filesystem. Nessun vantaggio per gli obiettivi. |
-| Libc | **Non scriverla.** Usa musl. | musl è già "da zero" rispetto a glibc: piccola, pulita, MIT. |
-| Compilatore | **Non scriverlo.** GCC + binutils. | Un compilatore C/C++ proprio è un progetto decennale. |
-| Bootloader | **Non scriverlo.** GRUB 2. | Firmware, UEFI, partizionamento e catene di boot sono un campo minato. |
-| Init | Scrivi **solo i servizi**; usa s6. | s6 dà supervisione e dipendenze corrette in 1 MB. |
-| Package manager | **Scrivilo.** `dino-pkg` è il pezzo originale del sistema. | È il punto in cui una distro si differenzia davvero. |
-| Installer | **Scrivilo.** | È piccolo e molto visibile all'utente. |
-| Desktop environment | **Non scriverlo.** Configura IceWM e Xfce. | Un DE proprio è 5-10 anni/uomo. |
-| Shell | **Non scriverla.** bash + dash. | Nessun valore aggiunto. |
+| Bootloader | GRUB 2 | BIOS, UEFI 64, UEFI 32 and hybrid ISOs with one tool. |
+| Kernel | Linux LTS, upstream source | Writing a kernel is out of scope. See §5. |
+| Init | s6 + s6-rc | Small PID 1, real supervision, service dependencies, minimum RAM. |
+| Device manager | udev (standalone build) | NVMe, USB 3, GPU and hotplug work. `mdev` is not enough on a desktop. |
+| Libc | musl | 600 KB, MIT licence, fast start, easy static binaries. |
+| Compiler | GCC | Best cross support for i686, the kernel and C++ packages. |
+| Shell | bash (login) + dash (`/bin/sh`) | Interactive compatibility and fast scripts. |
+| Package manager | `dino-pkg`, written in C11 | One static binary, no runtime to install. |
+| Package format | `.dpk` = tar + zstd + `INFO` | Simple, inspectable, signable. |
+| Filesystem | ext4 (installed), squashfs (live) | Reliable on old hardware, low RAM when live. |
+| Network | ifupdown-ng + dhcpcd + wpa_supplicant | No permanent network daemon. |
+| Desktop | IceWM (Lite), Xfce (Desktop) | 80 MB and 400 MB of RAM, with stable X11 on old GPUs. |
+| Installer | Shell engine + TUI (dialog) and GUI (yad/GTK3) front ends | Little code, one logic. |
+| Signing | Ed25519, offline master key | Fast, small, verifiable in C. |
 
-"Da zero" qui significa: **toolchain e rootfs compilati da te, formato pacchetti e strumenti di sistema tuoi**.
-Non significa riscrivere ciò che esiste e funziona meglio.
+## 4. What NOT to build from scratch
 
----
+This is the most important correction to the project.
 
-## 4. Limiti da accettare subito
+| Component | Verdict | Reason |
+|---|---|---|
+| Kernel | **Do not write it.** Use upstream Linux with your own configuration. | A custom kernel needs years, drivers for every GPU, network and filesystem. No gain for the goals. |
+| Libc | **Do not write it.** Use musl. | musl is already "from scratch" compared with glibc: small, clean, MIT. |
+| Compiler | **Do not write it.** GCC + binutils. | A custom C/C++ compiler is a decade-long project. |
+| Bootloader | **Do not write it.** GRUB 2. | Firmware, UEFI, partitioning and boot chains are a minefield. |
+| Init | Write **only the services**; use s6. | s6 gives correct supervision and dependencies in 1 MB. |
+| Package manager | **Write it.** `dino-pkg` is the original part of the system. | It is where a distribution really differs. |
+| Installer | **Write it.** | It is small and very visible to the user. |
+| Desktop environment | **Do not write it.** Configure IceWM and Xfce. | A custom DE is 5-10 person-years. |
+| Shell | **Do not write it.** bash + dash. | No added value. |
 
-1. **musl e driver NVIDIA proprietari non convivono.**
-   I driver NVIDIA sono compilati contro glibc. Con musl servono Nouveau (lento su GPU nuove) o Mesa/AMD/Intel.
-   Se NVIDIA proprietario è un requisito rigido, il profilo Desktop deve essere **glibc**: due build, doppio test.
-   Raccomandazione: musl su tutto, NVIDIA non supportato ufficialmente nella fase 1-6. Vedi `docs/04-desktop.md`.
-2. **32 bit e browser moderni.** Mozilla ha ridotto e sta chiudendo le build i686; Chromium su Linux 32 bit non è supportato.
-   Su x86 il browser di riferimento è NetSurf, con Firefox ESR i686 solo se le build esistono ancora. Questo limita il profilo Desktop a 32 bit.
-3. **1 GB di RAM e web moderno non vanno d'accordo.** Con 1 GB: Core e Lite. Desktop: minimo 2 GB.
-4. **Senza systemd mancano logind, timer, cgroup delegation.**
-   Conseguenze: sospensione e gestione seat richiedono workaround; niente timer systemd (si usa s6 o cron); i container user-space richiedono configurazione manuale.
-5. **Secure Boot** richiede una chiave firmata da Microsoft (shim) o enroll manuale delle chiavi.
-   Nella fase 1-5: Secure Boot disattivato. Shim solo in fase 6, se c'è budget.
+"From scratch" here means: **your own toolchain and rootfs build, your own package
+format and system tools**. It does not mean rewriting what already works better.
 
----
+## 5. Limits accepted up front
 
-## 5. Struttura della documentazione
+1. **musl and the proprietary NVIDIA driver do not work together.**
+   NVIDIA drivers are built against glibc. With musl you need Nouveau (slow on new GPUs)
+   or Mesa/AMD/Intel. If the proprietary NVIDIA driver is a hard requirement, the Desktop
+   profile must be **glibc**: two builds, double testing.
+   Recommendation: musl everywhere, NVIDIA not officially supported in phases 1-6.
+   See `docs/04-desktop.md`.
+2. **32-bit and modern browsers.** Mozilla has reduced and is closing i686 builds; Chromium
+   on 32-bit Linux is not supported. On x86 the reference browser is NetSurf, with Firefox
+   ESR i686 only if builds still exist. This limits the Desktop profile on 32-bit.
+3. **1 GB of RAM and the modern web do not agree.** With 1 GB: Core and Lite.
+   Desktop: 2 GB minimum.
+4. **Without systemd, logind, timers and cgroup delegation are missing.**
+   Consequences: suspend and seat management need workarounds; no systemd timers (use s6 or
+   cron); user-space containers need manual configuration.
+5. **Secure Boot** needs a Microsoft-signed key (shim) or manual key enrollment.
+   In phases 1-5: Secure Boot off. Shim only in phase 6, if there is budget.
 
-| File | Contenuto |
+## 6. Documentation
+
+| File | Content |
 |---|---|
-| `docs/01-architettura.md` | Diagramma componenti, flusso di boot, init, rete, shell, FHS, struttura repo |
-| `docs/02-toolchain.md` | GCC/Clang, musl/glibc, binutils, kernel config, flag, cross build |
-| `docs/03-dino-pkg.md` | Formato `.dpk`, database, risolutore, transazioni, firme, codice C |
-| `docs/04-desktop.md` | Profili Core, Lite, Desktop: componenti e budget RAM |
-| `docs/05-build-system.md` | Pipeline, script, ricette, ISO, release, riproducibilità |
+| `docs/01-architecture.md` | Component diagram, boot flow, init, network, shell, FHS, repo layout |
+| `docs/02-toolchain.md` | GCC/Clang, musl/glibc, binutils, kernel config, flags, cross builds |
+| `docs/03-dino-pkg.md` | `.dpk` format, database, resolver, transactions, signatures, C code |
+| `docs/04-desktop.md` | Core, Lite, Desktop profiles: components and RAM budgets |
+| `docs/05-build-system.md` | Pipeline, scripts, recipes, ISOs, releases, reproducibility |
 | `docs/06-hardware.md` | Pentium 4 → Core 2 → Atom, UEFI, NVMe, USB 3, Wi-Fi, GPU |
-| `docs/07-installer.md` | Motore di installazione, partizionamento, bootloader, utenti |
-| `docs/08-sicurezza.md` | Firma, aggiornamenti, permessi, sandbox, firewall, hardening |
-| `docs/09-roadmap.md` | Fasi 1-6: obiettivi, file, ordine, difficoltà, dipendenze |
-| `docs/10-rischi.md` | Problemi previsti e soluzioni |
-| `docs/11-branding.md` | Identità visiva: logo, colori, temi, integrazione |
-| `docs/12-i18n.md` | Traduzioni, 19 lingue, timezone IANA, QA, installer |
+| `docs/07-installer.md` | Install engine, partitioning, bootloader, users |
+| `docs/08-security.md` | Signing, updates, permissions, sandboxing, firewall, hardening |
+| `docs/09-roadmap.md` | Phases 1-6: goals, files, order, difficulty, dependencies |
+| `docs/10-risks.md` | Known problems and solutions |
+| `docs/11-branding.md` | Visual identity: logo, colours, themes, integration |
+| `docs/12-i18n.md` | Translations, 19 languages, IANA timezones, QA, installer |
 
----
+Project status and test evidence: `docs/00-project-status.md`.
+Release notes: `docs/releases/`.
 
-## 6. Albero del repository (obiettivo finale)
+## 7. Repository tree (target)
 
 ```
 DinoLinux/
@@ -119,35 +141,107 @@ DinoLinux/
 │   ├── iso.sh
 │   ├── release.sh
 │   └── lib/common.sh
-├── packages/            # una ricetta per pacchetto
+├── packages/            # one recipe per package
 │   ├── musl/recipe.sh
 │   ├── busybox/recipe.sh
 │   └── ...
-├── overlay/             # file copiati nel rootfs
+├── overlay/             # files copied into the rootfs
 │   ├── base/
 │   ├── core/
 │   ├── lite/
 │   └── desktop/
-├── pkg/dino-pkg/        # sorgente del package manager
-├── installer/           # motore e frontend (lingua e regione: lib/region.sh)
-├── i18n/                # catalogo 19 lingue, timezone IANA, QA
-├── branding/            # logo, colori, sfondi, temi, mockup
-├── scripts/brand/       # generazione SVG e PNG del branding
-├── keys/                # chiavi pubbliche
+├── pkg/dino-pkg/        # package manager source
+├── installer/           # engine and front ends (language and region: lib/region.sh)
+├── i18n/                # 19-language catalogue, IANA timezones, QA
+├── branding/            # logo, colours, wallpapers, themes, mockups
+├── scripts/brand/       # branding SVG and PNG generation
+├── keys/                # public keys
 ├── docs/
-├── sources/             # cache tarball (gitignored)
-└── out/                 # artefatti (gitignored)
+├── sources/             # tarball cache (gitignored)
+└── out/                 # artifacts (gitignored)
 ```
 
----
+## 8. Project status and proof
 
-## 7. Obiettivi quantitativi
+Nothing below is a promise. Each line says what was built, what was tested and how.
 
-| Metrica | Core | Lite | Desktop |
+| Area | Designed | Implemented | Really tested |
 |---|---|---|---|
-| RAM a riposo | ≤ 45 MB | ≤ 130 MB | ≤ 500 MB |
-| Processi a riposo | ≤ 25 | ≤ 55 | ≤ 110 |
-| Dimensione ISO | ~180 MB | ~450 MB | ~1.4 GB |
-| Boot su SSD SATA | ≤ 8 s | ≤ 10 s | ≤ 15 s |
-| Boot su HDD 2006 | ≤ 30 s | ≤ 35 s | ≤ 50 s |
-| Architetture | x86, x86_64 | x86, x86_64 | x86, x86_64 (x86: solo Firefox ESR) |
+| Core console system (musl, s6, udev, network) | Yes | Yes | QEMU BIOS boot, login, DHCP, ping, reboot, poweroff |
+| Lite desktop (X11, IceWM, SLiM) | Yes | Yes | QEMU boot, graphical login, desktop, file manager, editor, logout |
+| Lite UI refresh (themes, menu, GTK) | Yes | Yes | Screenshots, RAM measurement, `make test-lite` PASS |
+| Package manager `dino-pkg` | Yes | No | Not tested: no code yet |
+| Installer | Yes | No | Not tested: no code yet |
+| Desktop profile (Xfce) | Yes | No | Not tested |
+| x86 (32-bit) build | Yes | Partly | Kernel and Core boot tested; Lite not built |
+| UEFI boot | Yes | Yes | QEMU OVMF, log `out/logs/test-uefi.log` |
+| Real hardware | Yes | No | **Never installed on real hardware** |
+| Secure Boot, signing, repositories | Yes | No | Not tested |
+
+### Evidence
+
+All logs come from real QEMU runs on the development machine. They are build outputs and
+are not tracked in git; the release notes quote the measured values.
+
+| Check | Command | Result |
+|---|---|---|
+| BIOS boot, login, poweroff | `make test-bios` | PASS |
+| UEFI boot | `make test-uefi` | PASS |
+| Reboot cycle | `make test-reboot` | PASS |
+| Network (virtio and e1000) | `make test-net`, `make test-net-e1000` | PASS |
+| Users, login, sudo, permissions | `make test-security` | PASS |
+| Lite: login, desktop, apps, screenshots | `make test-lite` | PASS |
+| Lite RAM before/after the UI work | `out/measure-ram.py` | 74 MB used, 72 → 73 processes |
+
+Screenshots of the Lite desktop, menu, file manager and editor are in
+`docs/images/`. They are real QEMU screen dumps, not mockups.
+
+Known unverified item: a light band behind windows in one QEMU screenshot. It is
+probably a QEMU redraw artifact, but it has **not** been confirmed on real hardware.
+
+## 9. Quantitative targets
+
+| Metric | Core | Lite | Desktop |
+|---|---|---|---|
+| Idle RAM | ≤ 45 MB | ≤ 130 MB | ≤ 500 MB |
+| Idle processes | ≤ 25 | ≤ 55 | ≤ 110 |
+| ISO size | ~180 MB | ~450 MB | ~1.4 GB |
+| Boot on SATA SSD | ≤ 8 s | ≤ 10 s | ≤ 15 s |
+| Boot on 2006 HDD | ≤ 30 s | ≤ 35 s | ≤ 50 s |
+| Architectures | x86, x86_64 | x86, x86_64 | x86, x86_64 (x86: Firefox ESR only) |
+
+Measured on the current Lite build: 74 MB of RAM and 73 processes inside QEMU with
+1 GB of RAM. That is inside the Lite budget of 130 MB and 55 processes? **No**: the
+budget is 55 processes and the build shows 73. The budget is a target, not a result,
+and this gap is open.
+
+## 10. Build and run
+
+Builds run on a Linux host (Debian or WSL Debian). Windows alone cannot build the ISOs.
+
+```sh
+make rootfs-lite            # Debian + X11 + IceWM rootfs (needs root: debootstrap)
+make iso-lite               # squashfs + initramfs + hybrid ISO
+make test-lite              # QEMU boot, graphical login, screenshots
+make check                  # script syntax and i18n validation
+```
+
+The ISO lands in `out/iso/x86_64/lite/`. Run it with:
+
+```sh
+qemu-system-x86_64 -m 1024 -cdrom out/iso/x86_64/lite/latest.iso \
+  -enable-kvm -cpu host -vga std
+```
+
+Default live credentials: user `dino`, password `Dinol1nux2026`. Change the password
+after the first login.
+
+## 11. Contributing
+
+Read `CONTRIBUTING.md`. In short: open an issue first, keep changes small, test the
+change, and write in English. All documentation and code comments in this repository
+are in English (`en_US`).
+
+## 12. Licence
+
+Not chosen yet. Until a licence file exists, the code is **all rights reserved**.

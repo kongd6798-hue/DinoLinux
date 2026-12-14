@@ -1,6 +1,6 @@
-# Ricetta: dino-power.
-# Binario statico setuid root per spegnimento e riavvio dal desktop.
-# Accetta solo "shutdown" e "reboot"; niente comandi arbitrari.
+# Recipe: dino-power.
+# Static setuid root binary for shutdown and reboot from the desktop.
+# Accepts only "shutdown" and "reboot"; no arbitrary commands.
 pkgname=dino-power
 pkgver=1.0
 

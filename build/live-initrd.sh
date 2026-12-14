@@ -1,8 +1,8 @@
 #!/bin/sh
-# build/live-initrd.sh - initramfs minimo per il root squashfs del profilo Lite.
+# build/live-initrd.sh - minimal initramfs for the Lite squashfs root.
 #
-# Contiene solo busybox statico e /init: monta il CD-ROM, aggancia il
-# squashfs con un loop device e fa switch_root.
+# It contains only static busybox and /init: it mounts the CD-ROM, attaches
+# the squashfs with a loop device and runs switch_root.
 set -eu
 . "$(dirname "$0")/lib/common.sh"
 
@@ -12,7 +12,7 @@ load_arch "$arch"
 CORE="$OUT/rootfs/$arch/core"
 BUSYBOX="$CORE/bin/busybox"
 [ -x "$BUSYBOX" ] || BUSYBOX="$CORE/usr/bin/busybox"
-[ -x "$BUSYBOX" ] || die "busybox statico mancante: esegui make rootfs-x86_64"
+[ -x "$BUSYBOX" ] || die "static busybox missing: run make rootfs-x86_64"
 
 WORKD="$OUT/live-initrd/$arch"
 rm -rf "$WORKD"
@@ -28,4 +28,4 @@ rm -f "$out"
     cd "$WORKD"
     find . -print0 | LC_ALL=C sort -z | cpio --null -o -H newc --quiet
 ) | gzip -9 > "$out"
-log "initramfs live pronto: $out ($(du -h "$out" | cut -f1))"
+log "live initramfs ready: $out ($(du -h "$out" | cut -f1))"

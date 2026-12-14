@@ -1,10 +1,10 @@
-/* dino-power - spegnimento e riavvio per l'ambiente grafico.
+/* dino-power - shutdown and reboot for the desktop.
  *
- * Piccolo programma setuid root con un solo compito: permettere a un
- * utente del gruppo wheel di spegnere o riavviare la macchina senza
- * password. Non accetta comandi arbitrari: solo "shutdown" e "reboot".
+ * Small setuid root program with one task: let a user of the wheel group
+ * shut down or reboot the machine without a password. It accepts no
+ * arbitrary commands: only "shutdown" and "reboot".
  *
- * Uso: dino-power shutdown|reboot
+ * Usage: dino-power shutdown|reboot
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -14,7 +14,7 @@
 #define GROUP_FILE "/etc/group"
 #define WHEEL "wheel"
 
-/* in_group - l'utente corrente e' nel gruppo? (uid primario o elenco) */
+/* in_group - is the current user in the group? (primary gid or member list) */
 static int in_group(const char *name)
 {
     FILE *f = fopen(GROUP_FILE, "r");
@@ -69,11 +69,11 @@ static int in_group(const char *name)
 int main(int argc, char **argv)
 {
     if (argc < 2) {
-        fprintf(stderr, "uso: dino-power shutdown|reboot\n");
+        fprintf(stderr, "usage: dino-power shutdown|reboot\n");
         return 1;
     }
     if (getuid() != 0 && !in_group(WHEEL)) {
-        fprintf(stderr, "dino-power: permesso negato (serve il gruppo wheel)\n");
+        fprintf(stderr, "dino-power: permission denied (wheel group needed)\n");
         return 1;
     }
 
@@ -82,7 +82,7 @@ int main(int argc, char **argv)
     } else if (strcmp(argv[1], "reboot") == 0) {
         execl("/sbin/reboot", "reboot", "-f", (char *)NULL);
     } else {
-        fprintf(stderr, "dino-power: azione non supportata\n");
+        fprintf(stderr, "dino-power: unsupported action\n");
         return 1;
     }
     perror("dino-power");

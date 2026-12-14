@@ -1,5 +1,5 @@
 {
-  "note": "Paese -> lingua, tastiera, timezone e formati proposti. La lista completa delle timezone e' in timezones.json.",
+  "note": "Country -> language, keyboard, timezone and proposed formats. The full timezone list is in timezones.json.",
   "countries": [
     { "code": "US", "locale": "en_US", "keyboard": "us", "timezone": "America/New_York", "date": "MM/DD/YYYY", "time": "h:mm AM/PM" },
     { "code": "GB", "locale": "en_US", "keyboard": "gb", "timezone": "Europe/London", "date": "DD/MM/YYYY", "time": "HH:mm" },

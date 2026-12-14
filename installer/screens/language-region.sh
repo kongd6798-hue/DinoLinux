@@ -1,21 +1,21 @@
 #!/bin/sh
-# installer/screens/language-region.sh - schermata "Lingua e regione".
+# installer/screens/language-region.sh - "Language and region" screen.
 #
-# Raccoglie lingua, tastiera, paese, formato data, formato ora e timezone.
-# Mostra sempre i valori rilevati e chiede conferma prima di scriverli.
+# Collects language, keyboard, country, date format, time format and timezone.
+# It always shows the detected values and asks for confirmation before writing.
 #
-#   language-region.sh [file-risposte]     interattivo (dialog o testo)
-#   language-region.sh --check             stampa solo i valori rilevati
+#   language-region.sh [answer-file]       interactive (dialog or text)
+#   language-region.sh --check             print the detected values only
 #
-# Senza dialog funziona in modo testuale. Lo script non formatta dischi:
-# scrive solo /tmp/dino-install.conf.
+# Without dialog it works in text mode. The script does not format disks:
+# it writes /tmp/dino-install.conf only.
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 LIB="$HERE/../lib/region.sh"
 CONF=${1:-/tmp/dino-install.conf}
 
-[ -r "$LIB" ] || { echo "manca $LIB" >&2; exit 1; }
+[ -r "$LIB" ] || { echo "missing $LIB" >&2; exit 1; }
 # shellcheck source=/dev/null
 . "$LIB"
 
@@ -45,7 +45,7 @@ if [ "${1:-}" = --check ]; then
     exit 0
 fi
 
-# Filtro timezone: l'utente puo' cercare per citta' o area.
+# Timezone filter: the user can search by city or area.
 pick_timezone() {
     _filter=${1:-}
     _list=$(region_timezones "$_filter" | head -n 200)
@@ -61,7 +61,7 @@ pick_timezone() {
     fi
 }
 
-# Conferma dei valori rilevati: nessun automatismo silenzioso.
+# Confirmation of the detected values: no silent automatism.
 if command -v dialog >/dev/null 2>&1; then
     summary=$(printf '%s\n%s\n%s\n%s\n%s\n%s' \
         "$(t installer.language): $lang" \
@@ -86,4 +86,4 @@ REGION_LANG=$lang REGION_KEYBOARD=$keyboard REGION_COUNTRY=${country:-} \
 REGION_TIMEZONE=$timezone REGION_DATE=${date_fmt:-} REGION_TIME=${time_fmt:-} \
     region_write_conf "$CONF"
 
-echo "lingua=$lang tastiera=$keyboard timezone=$timezone" >&2
+echo "language=$lang keyboard=$keyboard timezone=$timezone" >&2

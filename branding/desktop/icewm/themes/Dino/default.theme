@@ -1,10 +1,10 @@
-# Tema IceWM Dino: colori, misure e pulsanti PNG.
-# Leggero per scelta: nessuna ombra, nessun effetto, nessuna animazione.
-# Palette DinoLinux: ink/basalt per le superfici, ambra per il focus,
-# teal per i bordi attivi, bone/test per il testo.
+# Dino IceWM theme: colours, sizes and PNG window buttons.
+# Light by choice: no shadows, no effects, no animation.
+# DinoLinux palette: ink/basalt for surfaces, amber for focus,
+# teal for active borders, bone/text for the text.
 
 ThemeName = "Dino"
-ThemeDescription = "DinoLinux, ambra su ink"
+ThemeDescription = "DinoLinux, amber on ink"
 Look = "flat"
 
 ColorActiveTitleBar = "#202834"
@@ -30,7 +30,7 @@ ColorNormalMenuItemText = "#D7DCE4"
 ColorDisabledMenuItemText = "#6E7885"
 ColorMenuBorder = "#2A323D"
 
-# Taskbar: nomi delle opzioni usati da IceWM.
+# Taskbar: option names used by IceWM.
 ColorDefaultTaskBar = "#12181F"
 ColorNormalTaskBarApp = "#1B222C"
 ColorNormalTaskBarAppText = "#D7DCE4"

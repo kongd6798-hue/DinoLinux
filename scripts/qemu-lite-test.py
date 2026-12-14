@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""DinoLinux - test dell'ambiente grafico Lite in QEMU.
+"""DinoLinux - Lite desktop test in QEMU.
 
-Avvia la ISO Lite con scheda video virtio, segue la console seriale e
-controlla, con il monitor di QEMU e con comandi X11:
+Boots the Lite ISO with a virtio video card, follows the serial console and
+checks, with the QEMU monitor and X11 commands:
 
-  - il login grafico (LightDM) e' attivo e mostra lo sfondo di marca
-  - il login dal greeter porta al desktop IceWM
-  - il pannello e' attivo
-  - lo sfondo e' caricato (pixmap del root + immagine non vuota)
-  - il terminale si apre (Ctrl+Alt+T) e compare la finestra
-  - il file manager si apre (Ctrl+Alt+F) e compare la finestra
-  - la rete prende un indirizzo DHCP, ha gateway e DNS, risolve e
-    raggiunge github.com; lo screenshot 06-rete lo mostra
+  - the graphical login (SLiM) is active and shows the brand wallpaper
+  - the login from the greeter leads to the IceWM desktop
+  - the panel is active
+  - the wallpaper is loaded (root pixmap + non-empty image)
+  - the terminal opens (Ctrl+Alt+T) and the window appears
+  - the file manager opens (Ctrl+Alt+F) and the window appears
+  - the network gets a DHCP address, has a gateway and DNS, resolves and
+    reaches github.com; screenshot 06-rete shows it
 
-Salva screenshot in out/shots/.
+Saves screenshots in out/shots/.
 
     python3 scripts/qemu-lite-test.py --iso out/iso/x86_64/lite/latest.iso
 """
@@ -29,7 +29,7 @@ import tempfile
 import time
 
 PROMPT = "DINO> "
-# iproute2 colora l'output: i codici ANSI rompono i confronti sul testo.
+# iproute2 colours the output: ANSI codes break the text comparisons.
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 PASSWORD = "Dinol1nux2026"
 SHIFTED = {
@@ -65,7 +65,7 @@ class LiteTest:
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.shots = []
 
-    # -- utilità --------------------------------------------------------
+    # -- helpers --------------------------------------------------------
     def write(self, text):
         self.log.append(text)
         if not self.args.quiet:
@@ -161,8 +161,8 @@ class LiteTest:
         self.proc.stdin.flush()
 
     def drain(self):
-        """Svuota l'output gia' arrivato: un prompt avanzato dalla lettura
-        precedente farebbe terminare subito la lettura successiva."""
+        """Drain the output already received: a prompt left over from the
+        previous read would make the next read stop at once."""
         while True:
             ready, _, _ = select.select([self.proc.stdout], [], [], 0)
             if not ready:
@@ -173,34 +173,34 @@ class LiteTest:
             self.write(chunk.decode("utf-8", "replace"))
 
     def run(self, command, timeout=25):
-        # Piccola pausa: se si scrive mentre il prompt sta ancora uscendo,
-        # la lettura puo' fermarsi sul prompt sbagliato e perdere l'output.
+        # Short pause: writing while the prompt is still coming out can make
+        # the read stop at the wrong prompt and lose the output.
         self.drain()
         time.sleep(0.2)
         self.send(command + "\n")
         return ANSI.sub("", self.read_until(PROMPT, timeout) or "")
 
-    # -- login seriale (root) -------------------------------------------
+    # -- serial login (root) --------------------------------------------
     def serial_login(self):
         if self.read_until("login:", 240) is None:
-            self.fail("boot / console seriale", "nessun prompt di login")
+            self.fail("boot / serial console", "no login prompt")
             return False
-        self.ok("boot e console seriale")
+        self.ok("boot and serial console")
         self.send("root\n")
         self.read_until("assword:", 20)
         time.sleep(0.4)
         self.send(PASSWORD + "\n")
         time.sleep(3)
-        # Prompt fisso, senza dipendere da /etc/profile. Il marcatore non
-        # compare nel comando stesso (printf), quindi la lettura e' affidabile.
+        # Fixed prompt, independent of /etc/profile. The marker does not
+        # appear in the command itself (printf), so the read is reliable.
         self.send("PS1=$(printf 'DINO%s ' '>')\n")
         if self.read_until(PROMPT, 30) is None:
-            self.fail("login root su seriale")
+            self.fail("root login on serial")
             return False
-        self.ok("login root su seriale")
-        # Il server X usa un cookie scritto da SLiM: root e dino devono
-        # leggerlo, altrimenti xdotool e xwd vengono rifiutati ("Authorization
-        # required"). Prima xauth non era installato e il cookie non esisteva.
+        self.ok("root login on serial")
+        # The X server uses a cookie written by SLiM: root and dino must read
+        # it, or xdotool and xwd are refused ("Authorization required").
+        # xauth used to be missing and the cookie did not exist.
         out = self.run("[ -f /var/run/slim.auth ] && "
                        "export XAUTHORITY=/var/run/slim.auth; "
                        "cp /var/run/slim.auth /home/dino/.Xauthority 2>/dev/null; "
@@ -208,7 +208,7 @@ class LiteTest:
                        "ls -l /var/run/slim.auth")
         print("xauth: %s" % " ".join(l.strip() for l in out.splitlines()
                                     if "slim.auth" in l))
-        # Disco condiviso per gli screenshot (9p).
+        # Shared disk for the screenshots (9p).
         out = self.run("mkdir -p /run/shots; "
                        "mount /dev/vda /run/shots 2>&1; "
                        "echo test > /run/shots/probe && echo SHOTS_OK || echo SHOTS_FAIL")
@@ -218,10 +218,10 @@ class LiteTest:
 
     # -- screenshot -----------------------------------------------------
     def screenshot(self, name):
-        """xwd dentro la macchina, conversione sul host via 9p.
+        """xwd inside the machine, conversion on the host through 9p.
 
-        screendump del monitor resta nero con virtio-gpu: la copia la fa
-        il server X e il file passa dal disco condiviso.
+        The monitor screendump stays black with virtio-gpu: the X server
+        makes the copy and the file goes through the shared disk.
         """
         out = self.run("DISPLAY=:0 xwd -root -silent -out /run/shots/%s.xwd; "
                        "sync; ls -l /run/shots/%s.xwd 2>&1" % (name, name))
@@ -242,7 +242,7 @@ class LiteTest:
         with open(ppm, "wb") as out:
             subprocess.run(["xwdtopnm", xwd], stdout=out,
                            stderr=subprocess.DEVNULL, check=False)
-        # pnmtopng scrive su stdout: si redirige sul file PNG.
+        # pnmtopng writes to stdout: redirect it to the PNG file.
         with open(png, "wb") as out:
             r = subprocess.run(["pnmtopng", ppm], stdout=out,
                                stderr=subprocess.PIPE, check=False)
@@ -256,7 +256,7 @@ class LiteTest:
 
     @staticmethod
     def stats(ppm):
-        """(colori distinti su griglia, media RGB) di un PPM P6."""
+        """(distinct colours on a grid, mean RGB) of a P6 PPM."""
         if not ppm or not os.path.exists(ppm):
             return 0, (0, 0, 0)
         data = open(ppm, "rb").read()
@@ -268,7 +268,7 @@ class LiteTest:
             maxval = int(parts[2].strip())
         except (IndexError, ValueError):
             return 0, (0, 0, 0)
-        # xwdtopnm usa 2 byte per campione se il server X e' a 16 bit.
+        # xwdtopnm uses 2 bytes per sample when the X server is 16-bit.
         step = 2 if maxval > 255 else 1
         pix = parts[3]
         colors = set()
@@ -279,7 +279,7 @@ class LiteTest:
                 i = (y * width + x) * 3 * step
                 if i + 2 * step >= len(pix):
                     continue
-                # Campioni a 16 bit: big-endian, si usa il byte alto.
+                # 16-bit samples: big-endian, the high byte is used.
                 px = (pix[i], pix[i + step], pix[i + 2 * step])
                 colors.add(px)
                 total[0] += px[0]
@@ -299,21 +299,21 @@ class LiteTest:
 
         # Login manager, server X, greeter visibile.
         procs = self.run("pgrep -x slim")
-        self.check("login manager attivo", self.last_number(procs) >= 1)
+        self.check("login manager active", self.last_number(procs) >= 1)
         text = self.run("DISPLAY=:0 xdpyinfo | head -8")
-        self.check("server X attivo", "display" in text.lower()
+        self.check("X server active", "display" in text.lower()
                    or "dimensions" in text.lower())
 
         ppm, png = self.screenshot("01-login")
         colors, mean = self.stats(ppm)
-        self.check("sfondo del login visibile", colors > 20,
-                   "%d colori, media %s" % (colors, mean))
+        self.check("login wallpaper visible", colors > 20,
+                   "%d colours, mean %s" % (colors, mean))
 
-        # Input reale: Xorg deve aver preso tastiera e mouse da udev
-        # (libinput). xdotool passa da XTEST e non prova questo percorso.
+        # Real input: Xorg must take keyboard and mouse from udev
+        # (libinput). xdotool goes through XTEST and does not test this path.
         text = self.run("grep -c 'Using input driver' /var/log/Xorg.0.log")
-        self.check("tastiera e mouse in Xorg", self.last_number(text) >= 2,
-                   "%s driver" % (self.last_number(text)))
+        self.check("keyboard and mouse in Xorg", self.last_number(text) >= 2,
+                   "%s drivers" % (self.last_number(text)))
         def pointer_x(output):
             m = re.search(r"x:(\d+)", output)
             return int(m.group(1)) if m else -1
@@ -323,13 +323,13 @@ class LiteTest:
         self.monitor("mouse_move 60 40", wait=0.5)
         text = self.run("DISPLAY=:0 xdotool getmouselocation")
         after = pointer_x(text)
-        self.check("mouse reale", after > before, "x %d -> %d" % (before, after))
+        self.check("real mouse", after > before, "x %d -> %d" % (before, after))
 
-        # Login dal greeter con la tastiera PS/2 di QEMU (sendkey): passa da
-        # evdev e libinput, non da XTEST. default_user e' gia' valorizzato e
-        # focus_password mette il cursore sul campo password: si digita solo
-        # la password. Digitare anche l'utente finirebbe nel campo password
-        # e il login fallirebbe.
+        # Login from the greeter with the QEMU PS/2 keyboard (sendkey): it goes
+        # through evdev and libinput, not XTEST. default_user is already set and
+        # focus_password puts the cursor on the password field: type only the
+        # password. Typing the user too would end up in the password field and
+        # the login would fail.
         time.sleep(1.0)
         for ch in PASSWORD:
             self.monitor("sendkey " + key_for(ch), wait=0.06)
@@ -341,50 +341,50 @@ class LiteTest:
             if self.last_number(text) >= 1:
                 ok = True
                 break
-        self.check("desktop IceWM avviato", ok)
+        self.check("IceWM desktop started", ok)
 
-        # Pannello: la taskbar di IceWM (menu, finestre, orologio, rete).
+        # Panel: the IceWM taskbar (menu, windows, clock, network).
         text = self.run("DISPLAY=:0 xwininfo -root -tree | grep -c '\"TaskBar\"'")
-        self.check("pannello attivo", self.last_number(text) >= 1)
+        self.check("panel active", self.last_number(text) >= 1)
 
         text = self.run("DISPLAY=:0 xprop -root _XROOTPMAP_ID _XSETROOT_ID")
         self.check("wallpaper impostato", "0x" in text or "not found" not in text)
         ppm, png = self.screenshot("02-desktop")
         colors, mean = self.stats(ppm)
-        self.check("desktop disegnato", colors > 50, "%d colori" % colors)
+        self.check("desktop drawn", colors > 50, "%d colours" % colors)
 
-        # Terminale con la scorciatoia di tastiera. I tasti si inviano con
-        # xdotool a X: sendkey di QEMU arriva alla console, non al server X.
+        # Terminal with the keyboard shortcut. Keys are sent to X with
+        # xdotool: the QEMU sendkey reaches the console, not the X server.
         self.run("DISPLAY=:0 xdotool key ctrl+alt+t")
         time.sleep(3)
         text = self.run("DISPLAY=:0 xdotool search --class xterm | head -1")
-        self.check("terminale aperto", self.last_number(text) > 0)
+        self.check("terminal open", self.last_number(text) > 0)
         ppm, png = self.screenshot("03-terminale")
 
-        # File manager con la scorciatoia di tastiera.
+        # File manager with the keyboard shortcut.
         self.run("DISPLAY=:0 xdotool key ctrl+alt+f")
         time.sleep(3)
         text = self.run("DISPLAY=:0 xdotool search --class pcmanfm | head -1")
-        self.check("file manager aperto", self.last_number(text) > 0)
+        self.check("file manager open", self.last_number(text) > 0)
         ppm, png = self.screenshot("04-file")
 
         text = self.run("DISPLAY=:0 wmctrl -l")
-        self.check("finestre elencate da X", "xterm" in text.lower()
+        self.check("windows listed by X", "xterm" in text.lower()
                    or "pcmanfm" in text.lower())
 
-        # Lo sfondo lo disegna icewmbg dell'utente del desktop: si cambia
-        # come utente dino, non come root.
+        # The wallpaper is drawn by the desktop user's icewmbg: change it as
+        # the dino user, not as root.
         self.run("su - dino -c 'DISPLAY=:0 dino-wallpaper light' 2>&1 | tail -3; echo WP_END")
         time.sleep(3)
         ppm, png = self.screenshot("05-sfondo-chiaro")
         colors, mean_light = self.stats(ppm)
-        self.check("sfondo chiaro applicato", colors > 50 and mean_light[0] > 90,
-                   "%d colori, media %s" % (colors, mean_light))
+        self.check("light wallpaper applied", colors > 50 and mean_light[0] > 90,
+                   "%d colours, mean %s" % (colors, mean_light))
         self.run("su - dino -c 'DISPLAY=:0 dino-wallpaper dark' 2>&1 | tail -3")
 
-        # Rete: eth0 deve avere un indirizzo da udhcpc.
-        # L'interfaccia puo' avere un nome diverso da eth0: si guarda
-        # qualunque indirizzo IPv4 globale.
+        # Network: eth0 must have an address from udhcpc.
+        # The interface may have a name other than eth0: check any global
+        # IPv4 address.
         text = self.run("ip -4 addr show scope global 2>/dev/null | grep 'inet '")
         detail = ""
         for line in text.splitlines():
@@ -392,31 +392,31 @@ class LiteTest:
             if "inet " in line and "grep" not in line:
                 detail = line
                 break
-        self.check("rete: indirizzo IPv4", bool(detail), detail)
+        self.check("network: IPv4 address", bool(detail), detail)
 
-        # La console seriale puo' perdere la prima risposta: si riprova.
+        # The serial console may lose the first answer: retry.
         text = ""
         for _ in range(3):
             text = self.run("ip route show default")
             if "default via 10.0.2.2" in text:
                 break
-        self.check("rete: gateway", "default via 10.0.2.2" in text,
+        self.check("network: gateway", "default via 10.0.2.2" in text,
                    text.strip().splitlines()[-1] if text.strip() else "")
 
         text = self.run("cat /etc/resolv.conf")
-        self.check("rete: DNS configurato", "nameserver" in text)
+        self.check("network: DNS configured", "nameserver" in text)
 
         text = self.run("/bin/busybox nslookup github.com 2>&1", 40)
-        self.check("rete: DNS risolve github.com",
+        self.check("network: DNS resolves github.com",
                    "address" in text.lower())
 
         text = self.run("/bin/busybox ping -c1 -W3 1.1.1.1 2>&1", 40)
-        self.check("rete: ping 1.1.1.1", "1 packets received" in text)
+        self.check("network: ping 1.1.1.1", "1 packets received" in text)
 
         text = self.run("/bin/busybox ping -c1 -W5 github.com 2>&1", 50)
-        self.check("rete: ping github.com", "1 packets received" in text)
+        self.check("network: ping github.com", "1 packets received" in text)
 
-        # Prova visibile della rete: terminale con indirizzo, rotta, DNS.
+        # Visible network proof: a terminal with address, route and DNS.
         self.run("DISPLAY=:0 xdotool key ctrl+alt+t")
         time.sleep(3)
         self.run("DISPLAY=:0 xdotool type --delay 20 "
@@ -424,16 +424,16 @@ class LiteTest:
                  "ping -c1 -W3 1.1.1.1'; DISPLAY=:0 xdotool key Return")
         time.sleep(10)
         ppm, png = self.screenshot("06-rete")
-        self.check("screenshot rete", png is not None and
+        self.check("network screenshot", png is not None and
                    os.path.exists(png))
 
-        # Riavvio: il sistema deve tornare al login. "reboot" di systemd
-        # non c'e' (PID 1 e' init Lite): si usa dino-power.
+        # Reboot: the system must come back to the login. The systemd
+        # "reboot" is absent (PID 1 is the Lite init): dino-power is used.
         self.send("dino-power reboot\n")
         time.sleep(5)
-        self.check("riavvio fino al login", self.read_until("login:", 180) is not None)
+        self.check("reboot to login", self.read_until("login:", 180) is not None)
 
-        # Spegnimento: QEMU deve terminare da solo.
+        # Shutdown: QEMU must stop by itself.
         self.send("root\n")
         self.read_until("assword:", 20)
         self.send(PASSWORD + "\n")
@@ -445,7 +445,7 @@ class LiteTest:
             if self.proc.poll() is not None:
                 break
             time.sleep(1)
-        self.check("spegnimento", self.proc.poll() is not None)
+        self.check("poweroff", self.proc.poll() is not None)
         self.stop()
         return 0 if not self.failures else 1
 
@@ -483,11 +483,11 @@ def main():
     args = ap.parse_args()
 
     if not os.path.isfile(args.iso):
-        print("test: ISO inesistente: %s" % args.iso, file=sys.stderr)
+        print("test: ISO does not exist: %s" % args.iso, file=sys.stderr)
         return 2
     for tool in ("pnmtopng", "xwdtopnm"):
         if not shutil.which(tool):
-            print("test: manca %s (pacchetto netpbm)" % tool, file=sys.stderr)
+            print("test: %s is missing (netpbm package)" % tool, file=sys.stderr)
             return 2
     os.makedirs(args.shots, exist_ok=True)
 
@@ -499,7 +499,7 @@ def main():
         test.cleanup()
     print("")
     print("screenshot: %s" % ", ".join(os.path.basename(s) for s in test.shots))
-    print("risultato: %s" % ("PASS" if rc == 0 else "FAIL"))
+    print("result: %s" % ("PASS" if rc == 0 else "FAIL"))
     return rc
 
 

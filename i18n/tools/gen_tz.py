@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Genera l'elenco completo delle zone IANA per DinoLinux.
+"""Generate the full IANA zone list for DinoLinux.
 
-Legge il database tzdata del sistema (modulo zoneinfo) e scrive:
-  i18n/tz/timezones.json  elenco + gruppi per area (per l'interfaccia)
-  i18n/tz/timezones.txt   una zona per riga (per gli script shell)
-  i18n/tz/regions.tsv     paese, lingua, tastiera, timezone, formati
+Reads the system tzdata database (zoneinfo module) and writes:
+  i18n/tz/timezones.json  list + groups by area (for the interface)
+  i18n/tz/timezones.txt   one zone per line (for shell scripts)
+  i18n/tz/regions.tsv     country, language, keyboard, timezone, formats
 
-Uso: python i18n/tools/gen_tz.py
+Usage: python i18n/tools/gen_tz.py
 """
 
 from __future__ import annotations
@@ -27,13 +27,13 @@ def tzdata_version() -> str:
 
         return "tzdata " + version("tzdata")
     except Exception:
-        return "tzdata del sistema"
+        return "system tzdata"
 
 
 def main() -> int:
     zones = sorted(zoneinfo.available_timezones())
     if not zones:
-        print("nessuna zona IANA disponibile", file=sys.stderr)
+        print("no IANA zone available", file=sys.stderr)
         return 1
     areas: dict[str, list[str]] = {}
     for zone in zones:
@@ -70,7 +70,7 @@ def main() -> int:
         )
     (OUT / "regions.tsv").write_text("\n".join(rows) + "\n", encoding="utf-8")
 
-    print(f"{len(zones)} zone, {len(areas)} aree -> i18n/tz/")
+    print(f"{len(zones)} zones, {len(areas)} areas -> i18n/tz/")
     return 0
 
 

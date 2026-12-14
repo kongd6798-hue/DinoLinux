@@ -1,6 +1,6 @@
-# Ricetta: base-files.
-# Crea la struttura FHS minima e i link di usrmerge.
-# I file di configurazione arrivano dall'overlay.
+# Recipe: base-files.
+# Creates the minimal FHS structure and the usrmerge links.
+# Configuration files come from the overlay.
 pkgname=base-files
 pkgver=1.0
 

@@ -1,10 +1,10 @@
-# Ricetta: s6, execline, skalibs.
-# Tre sorgenti separati, compilati in ordine e installati insieme.
-# s6-rc arriva in fase 2: in fase 1 il boot usa solo s6-svscan.
+# Recipe: s6, execline, skalibs.
+# Three separate sources, built in order and installed together.
+# s6-rc arrives in phase 2: in phase 1 the boot uses only s6-svscan.
 #
-# Link statico: il rootfs di fase 1 non ha libc.
-# I configure di skarnet hanno le librerie statiche attive per default:
-# basta --disable-shared.
+# Static link: the phase 1 rootfs has no libc.
+# The skarnet configure scripts enable static libraries by default:
+# --disable-shared is enough.
 pkgname=s6
 pkgver=2.15.1.1
 source_url=https://skarnet.org/software/s6/s6-2.15.1.1.tar.gz
@@ -19,12 +19,12 @@ build() {
         dir="$WORK/src/$p"
         [ -d "$dir" ] || extract_tar "$SOURCES/$p.tar.gz" "$dir"
 
-        echo "compilo $p"
+        echo "building $p"
         (
             cd "$dir"
-            # skalibs installa la sua descrizione di sistema in
-            # lib/skalibs/sysdeps: execline e s6 la devono trovare li',
-            # non in /usr/lib/skalibs (che e' il default di configure).
+            # skalibs installs its system description in
+            # lib/skalibs/sysdeps: execline and s6 must find it there,
+            # not in /usr/lib/skalibs (the configure default).
             set -- --prefix=/usr --disable-shared \
                 --with-include="$prefix/include" \
                 --with-lib="$prefix/lib"

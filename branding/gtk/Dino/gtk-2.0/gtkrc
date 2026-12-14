@@ -1,4 +1,4 @@
-# DinoLinux - GTK 2: solo colori, nessuna immagine.
+# DinoLinux - GTK 2: colours only, no images.
 gtk-color-scheme = "fg_color:#d7dce4\nbg_color:#161b22\nbase_color:#12181f\ntext_color:#f4f1ea\nselected_bg_color:#e8a33d\nselected_fg_color:#161b22\ntooltip_bg_color:#0e1319\ntooltip_fg_color:#f4f1ea\n"
 
 style "dino-default" {

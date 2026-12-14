@@ -1,27 +1,28 @@
-/* DinoLinux - runtime i18n per pagine web e mockup.
+/* DinoLinux - i18n runtime for web pages and mockups.
  *
- * Legge i cataloghi reali in i18n/locales/<lingua>/messages.json.
- * Nessuna stringa nel markup: il testo arriva da data-i18n="gruppo.chiave".
+ * Reads the real catalogues in i18n/locales/<language>/messages.json.
+ * No strings in the markup: the text comes from data-i18n="group.key".
  *
- * Uso:
+ * Usage:
  *   <script src="../../web/i18n.js"></script>
  *   <h1 data-i18n="installer.welcome_title"></h1>
  *   <input data-i18n-placeholder="mockup.keyboard_hint">
  *   <div data-i18n="installer.timezone_detected"
  *        data-i18n-vars='{"zone":"Europe/Rome"}'></div>
  *
- * Lingua: ?lang=it_IT, poi localStorage "dino.lang", poi navigator.language,
- * poi en_US. Se manca una chiave si usa l'inglese. Se manca anche li', si
- * mostra la chiave: un errore visibile, mai una stringa vuota.
+ * Language: ?lang=it_IT, then localStorage "dino.lang", then
+ * navigator.language, then en_US. A missing key falls back to English. If it
+ * is missing there too, the key is shown: a visible error, never an empty
+ * string.
  *
- * Attributi speciali:
- *   data-dino-languages   <select> con tutte le lingue (nome nativo)
- *   data-dino-countries   <select> con i paesi (nomi via Intl.DisplayNames)
- *   data-dino-tz          <select> con tutte le zone IANA
- *   data-dino-tz-search   <input> che filtra il select preceduto da for=
- *   data-dino-tz-note     elemento che riceve la zona rilevata
- *   data-dino-clock       orologio locale
- *   data-dino-date        data lunga locale
+ * Special attributes:
+ *   data-dino-languages   <select> with all languages (native name)
+ *   data-dino-countries   <select> with the countries (names via Intl.DisplayNames)
+ *   data-dino-tz          <select> with all IANA zones
+ *   data-dino-tz-search   <input> that filters the select given by for=
+ *   data-dino-tz-note     element that receives the detected zone
+ *   data-dino-clock       local clock
+ *   data-dino-date        local long date
  */
 (function () {
   'use strict';
@@ -58,15 +59,15 @@
     return same ? same.locale : null;
   }
 
-  // L'installer parte sempre in inglese. La lingua del browser non conta:
-  // vale solo la scelta esplicita (?lang= oppure l'ultima scelta salvata).
+  // The installer always starts in English. The browser language does not
+  // count: only the explicit choice (?lang= or the last saved choice) does.
   function chosenLanguage() {
     var fromUrl = null;
     try {
       fromUrl = new URLSearchParams(location.search).get('lang');
-    } catch (err) { /* browser vecchio */ }
+    } catch (err) { /* old browser */ }
     var stored = null;
-    try { stored = localStorage.getItem(STORAGE); } catch (err) { /* privato */ }
+    try { stored = localStorage.getItem(STORAGE); } catch (err) { /* private mode */ }
     return normalize(fromUrl) || normalize(stored) || DEFAULT;
   }
 
@@ -181,7 +182,7 @@
     if (found) el.value = value;
   }
 
-  // Un paese propone lingua, tastiera, timezone e formati.
+  // A country proposes language, keyboard, timezone and formats.
   function applyCountry(select, withZone) {
     var country = select.options[select.selectedIndex];
     if (!country) return;
@@ -219,7 +220,7 @@
         }
         select.appendChild(option);
       });
-      // La timezone rilevata vale piu' del paese finche' l'utente non cambia.
+      // The detected timezone wins over the country until the user changes it.
       applyCountry(select, false);
       select.onchange = function () { applyCountry(select, true); };
     }).catch(report);
@@ -311,11 +312,11 @@
     }
   }
 
-  // Cambia lingua subito: nuovo catalogo, stesso documento. Nessun testo
-  // resta nella lingua vecchia e nessuna finestra viene ricaricata.
+  // Change the language at once: new catalogue, same document. No text
+  // stays in the old language and no window is reloaded.
   function setLanguage(code) {
     var next = normalize(code) || DEFAULT;
-    try { localStorage.setItem(STORAGE, next); } catch (err) { /* privato */ }
+    try { localStorage.setItem(STORAGE, next); } catch (err) { /* private mode */ }
     var url = new URL(location.href);
     url.searchParams.set('lang', next);
     history.replaceState(null, '', url);
@@ -342,7 +343,7 @@
     refreshFrames();
   }
 
-  // La pagina di anteprima mostra piu' mockup: ognuno segue la nuova lingua.
+  // The preview page shows several mockups: each one follows the new language.
   function refreshFrames() {
     if (!document.body.hasAttribute('data-dino-iframes')) return;
     document.querySelectorAll('iframe').forEach(function (frame) {

@@ -1,80 +1,79 @@
-# DinoLinux - i18n, l10n e timezone
+# DinoLinux - i18n, l10n and timezones
 
-Un solo catalogo per tutto il sistema. Inglese (`en_US`) e' la lingua di base e
-il fallback: se una chiave manca, si mostra la versione inglese. Il sistema non
-mostra mai una stringa vuota.
+One catalogue for the whole system. English (`en_US`) is the base language and the
+fallback: if a key is missing, the English text is shown. The system never shows an empty
+string.
 
-## Struttura
+## Layout
 
 ```
 i18n/
-├── languages.json            elenco lingue (nome nativo, direzione)
+├── languages.json            language list (native name, direction)
 ├── locales/
-│   └── <lingua>/messages.json   catalogo completo della lingua (fonte)
-├── lib/i18n.sh               runtime POSIX: i18n_init, t, t_has
+│   └── <language>/messages.json   full catalogue for the language (source)
+├── lib/i18n.sh               POSIX runtime: i18n_init, t, t_has
 ├── tz/
-│   ├── timezones.json        tutte le zone IANA, raggruppate per area
-│   ├── timezones.txt         una zona per riga (per grep e shell)
-│   ├── regions.json          paese -> lingua, tastiera, timezone, formati
-│   ├── regions.tsv           stessa tabella in formato shell
+│   ├── timezones.json        all IANA zones, grouped by area
+│   ├── timezones.txt         one zone per line (for grep and shell)
+│   ├── regions.json          country -> language, keyboard, timezone, formats
+│   ├── regions.tsv           the same table in shell format
 │   └── dino-tz               current, detect, list, search, valid, set
 ├── tools/
-│   ├── build.py              compila out/locale/<lingua>.{json,sh} + index
-│   ├── validate.py           QA: chiavi, vuoti, duplicati, placeholder
-│   └── gen_tz.py             rigenera timezones.* e regions.tsv
-└── installer (fuori)         installer/lib/region.sh, installer/screens/
+│   ├── build.py              compiles out/locale/<language>.{json,sh} + index
+│   ├── validate.py           QA: keys, empty values, duplicates, placeholders
+│   └── gen_tz.py             regenerates timezones.* and regions.tsv
+└── installer (outside)       installer/lib/region.sh, installer/screens/
 ```
 
-`out/locale/` e' generato e non va versionato.
+`out/locale/` is generated and must not be committed.
 
-## Comandi
+## Commands
 
 ```sh
 python3 i18n/tools/validate.py          # QA
-python3 i18n/tools/validate.py --strict # anche le stringhe duplicate sono errori
-python3 i18n/tools/build.py             # compila i cataloghi
-python3 i18n/tools/gen_tz.py            # rigenera le 598 zone IANA
-make i18n-check                         # QA dal Makefile
+python3 i18n/tools/validate.py --strict # duplicate strings are errors too
+python3 i18n/tools/build.py             # compile the catalogues
+python3 i18n/tools/gen_tz.py            # regenerate the 598 IANA zones
+make i18n-check                         # QA from the Makefile
 ```
 
-## Formato del catalogo
+## Catalogue format
 
-Un file per lingua, gruppi ordinati: `common`, `errors`, `installer`, `session`,
-`system`, `mockup`, `motd`. Le chiavi sono `gruppo.nome`. `_meta` contiene
-lingua, nome nativo, direzione e formati di data e ora.
+One file per language, with ordered groups: `common`, `errors`, `installer`, `session`,
+`system`, `mockup`, `motd`. Keys are `group.name`. `_meta` holds the language, native
+name, direction and date and time formats.
 
-Regole:
+Rules:
 
-- una chiave esiste in tutte le lingue;
-- niente valori vuoti;
-- gli stessi segnaposto `{nome}` in ogni lingua;
-- niente stringhe duplicate nella stessa lingua: se serve lo stesso testo due
-  volte, si riusa la stessa chiave;
-- UTF-8, nessun carattere sostitutivo.
+- a key exists in every language;
+- no empty values;
+- the same `{name}` placeholders in every language;
+- no duplicate strings in one language: if the same text is needed twice, reuse the key;
+- UTF-8, no replacement characters.
 
-## Aggiungere una lingua
+## Adding a language
 
 1. `mkdir i18n/locales/xx_YY`
-2. copia `i18n/locales/en_US/messages.json` e traduci i valori;
-3. aggiungi la voce in `i18n/languages.json`;
+2. copy `i18n/locales/en_US/messages.json` and translate the values;
+3. add the entry in `i18n/languages.json`;
 4. `python3 i18n/tools/validate.py --strict`
 5. `python3 i18n/tools/build.py`
 
-Il resto e' automatico: l'installer, la shell e i mockup leggono il catalogo.
+The rest is automatic: the installer, the shell and the mockups read the catalogue.
 
-## Uso negli script
+## Use in scripts
 
 ```sh
 . /usr/share/dino/lib/i18n.sh
-i18n_init                       # DINO_LANG, LC_ALL o LANG
+i18n_init                       # DINO_LANG, LC_ALL or LANG
 t common.ok                     # OK
 t installer.timezone_detected zone=Europe/Rome
 ```
 
-`i18n_init` carica prima `en_US.sh` e poi la lingua scelta. `t` non chiama
-programmi esterni tranne `sed` per i segnaposto.
+`i18n_init` loads `en_US.sh` first and then the chosen language. `t` calls no external
+program except `sed` for the placeholders.
 
-## Uso nelle pagine
+## Use in pages
 
 ```html
 <script src="../../web/i18n.js"></script>
@@ -83,14 +82,13 @@ programmi esterni tranne `sed` per i segnaposto.
 <div data-i18n="installer.timezone_detected" data-i18n-vars='{"zone":"Europe/Rome"}'></div>
 ```
 
-Lingua: `?lang=it_IT`, poi `localStorage.dino.lang`, poi `en_US`. L'installer
-non usa la lingua del browser: parte sempre in inglese. Il cambio lingua
-aggiorna il documento senza ricaricarlo. Il runtime imposta anche `lang` e
-`dir` (arabo = RTL).
+Language: `?lang=it_IT`, then `localStorage.dino.lang`, then `en_US`. The installer does
+not use the browser language: it always starts in English. A language change updates the
+document without reloading it. The runtime also sets `lang` and `dir` (Arabic = RTL).
 
-## Timezone
+## Timezones
 
-`dino-tz detect` legge `TZ`, `/etc/timezone` e il link di `/etc/localtime`.
-`dino-tz set Europe/Rome` valida la zona contro l'elenco IANA, aggiorna il link
-e `/etc/timezone`. L'installer mostra tutte le 598 zone, con ricerca, e propone
-la zona rilevata: la conferma resta all'utente.
+`dino-tz detect` reads `TZ`, `/etc/timezone` and the `/etc/localtime` link.
+`dino-tz set Europe/Rome` checks the zone against the IANA list and updates the link and
+`/etc/timezone`. The installer shows all 598 zones, with search, and proposes the detected
+zone: the user always confirms.

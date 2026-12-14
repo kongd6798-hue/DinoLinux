@@ -2,18 +2,18 @@
   "name": "DinoLinux",
   "version": "1.0.0",
   "colors": {
-    "ink": { "value": "#161B22", "role": "testo e superfici scure" },
-    "ink-soft": { "value": "#1B222C", "role": "superfici elevate scure" },
-    "basalt": { "value": "#0E1319", "role": "sfondo più profondo" },
-    "bone": { "value": "#F4F1EA", "role": "testo su scuro, superfici chiare" },
-    "amber": { "value": "#E8A33D", "role": "accento principale, focus" },
-    "amber-deep": { "value": "#C97F22", "role": "accento premuto" },
-    "teal": { "value": "#2F6E6E", "role": "accento secondario, dati" },
-    "text": { "value": "#D7DCE4", "role": "testo normale su scuro" },
-    "muted": { "value": "#98A2B0", "role": "testo secondario" },
-    "line": { "value": "#2A323D", "role": "bordi e separatori" },
-    "success": { "value": "#4C9A6A", "role": "esito positivo" },
-    "warning": { "value": "#D8A431", "role": "avviso" },
-    "danger": { "value": "#C0553F", "role": "errore e azioni distruttive" }
+    "ink": { "value": "#161B22", "role": "text and dark surfaces" },
+    "ink-soft": { "value": "#1B222C", "role": "raised dark surfaces" },
+    "basalt": { "value": "#0E1319", "role": "deepest background" },
+    "bone": { "value": "#F4F1EA", "role": "text on dark, light surfaces" },
+    "amber": { "value": "#E8A33D", "role": "main accent, focus" },
+    "amber-deep": { "value": "#C97F22", "role": "pressed accent" },
+    "teal": { "value": "#2F6E6E", "role": "secondary accent, data" },
+    "text": { "value": "#D7DCE4", "role": "normal text on dark" },
+    "muted": { "value": "#98A2B0", "role": "secondary text" },
+    "line": { "value": "#2A323D", "role": "borders and separators" },
+    "success": { "value": "#4C9A6A", "role": "positive result" },
+    "warning": { "value": "#D8A431", "role": "warning" },
+    "danger": { "value": "#C0553F", "role": "error and destructive actions" }
   }
 }

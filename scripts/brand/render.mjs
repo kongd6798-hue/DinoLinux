@@ -1,6 +1,6 @@
-// Rasterizza gli SVG del branding in PNG.
-// Uso: node scripts/brand/render.mjs
-// Dipendenza: @resvg/resvg-js (npm i @resvg/resvg-js)
+// Rasterise the branding SVGs into PNG.
+// Usage: node scripts/brand/render.mjs
+// Dependency: @resvg/resvg-js (npm i @resvg/resvg-js)
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -33,18 +33,18 @@ function render(svgPath, outPath, width) {
 
 const logo = join(brand, "logo");
 
-// Logo orizzontale.
+// Horizontal logo.
 render(join(logo, "dinolinux-logo.svg"), join(logo, "png", "dinolinux-logo-1024.png"), 1024);
 render(join(logo, "dinolinux-logo.svg"), join(logo, "png", "dinolinux-logo-512.png"), 512);
 render(join(logo, "dinolinux-logo-dark.svg"), join(logo, "png", "dinolinux-logo-dark-1024.png"), 1024);
 render(join(logo, "dinolinux-logo-mono.svg"), join(logo, "png", "dinolinux-logo-mono-1024.png"), 1024);
 
-// Marchio compatto.
+// Compact mark.
 for (const size of [1024, 512, 256, 128, 64, 48, 32]) {
   render(join(logo, "dinolinux-mark.svg"), join(logo, "png", `dinolinux-mark-${size}.png`), size);
 }
 
-// Icona applicazione e favicon.
+// Application icon and favicon.
 for (const size of [512, 256, 128, 64, 48, 32]) {
   render(join(logo, "dinolinux-icon.svg"), join(logo, "png", `dinolinux-icon-${size}.png`), size);
 }
@@ -63,6 +63,6 @@ for (const [file] of walls) {
   }
 }
 
-// Sfondi per GRUB e splash.
+// Wallpapers for GRUB and splash.
 render(join(brand, "wallpaper", "dinolinux-dark.svg"), join(brand, "boot", "grub", "background.png"), 1920);
 render(join(brand, "boot", "splash", "splash.svg"), join(brand, "boot", "splash", "splash-1920x1080.png"), 1920);

@@ -1,12 +1,12 @@
 #!/bin/sh
-# build/lite.sh <arch> <profilo> - rootfs del profilo Lite (X11 + IceWM).
+# build/lite.sh <arch> <profile> - Lite profile rootfs (X11 + IceWM).
 #
-# Il profilo Lite usa pacchetti Debian (glibc) come base: compilare Xorg e
-# GTK dai sorgenti non e' realistico per una ISO live. Sopra la base
-# mettiamo i nostri binari statici (s6, busybox, sudo), gli utenti, la
-# rete e le risorse di marca gia' esistenti.
+# The Lite profile uses Debian packages (glibc) as a base: building Xorg
+# and GTK from source is not realistic for a live ISO. On top of the base
+# we put our static binaries (s6, busybox, sudo), the users, the network
+# and the existing brand assets.
 #
-# Il rootfs viene poi impacchettato in squashfs da build/iso-lite.sh.
+# build/iso-lite.sh then packs the rootfs into squashfs.
 set -eu
 . "$(dirname "$0")/lib/common.sh"
 
@@ -15,8 +15,8 @@ profile=${2:-lite}
 load_arch "$arch"
 load_profile "$profile"
 
-[ "$arch" = x86_64 ] || die "il profilo Lite per ora e' solo x86_64"
-[ "$(id -u)" = 0 ] || die "build/lite.sh richiede root (debootstrap e chroot)"
+[ "$arch" = x86_64 ] || die "the Lite profile is x86_64 only for now"
+[ "$(id -u)" = 0 ] || die "build/lite.sh needs root (debootstrap and chroot)"
 
 need_cmd debootstrap chroot mount umount chroot
 
@@ -26,7 +26,7 @@ R="$OUT/rootfs/$arch/$profile"
 CORE="$OUT/rootfs/$arch/core"
 PW=${LITE_PASSWORD:-Dinol1nux2026}
 
-[ -d "$CORE" ] || die "serve il rootfs Core: esegui make rootfs-x86_64"
+[ -d "$CORE" ] || die "the Core rootfs is needed: run make rootfs-x86_64"
 
 # -- 1. base Debian -----------------------------------------------------------
 if [ ! -d "$R/etc" ] || [ "$FORCE" = 1 ]; then
@@ -36,7 +36,7 @@ if [ ! -d "$R/etc" ] || [ "$FORCE" = 1 ]; then
     debootstrap --variant=minbase --arch=amd64 "$SUITE" "$R" "$MIRROR"
 fi
 
-# -- 2. pacchetti del profilo -------------------------------------------------
+# -- 2. profile packages ------------------------------------------------------
 cleanup_chroot() {
     for d in dev/pts dev proc sys; do
         mountpoint -q "$R/$d" 2>/dev/null && umount -lf "$R/$d" 2>/dev/null || true
@@ -45,13 +45,13 @@ cleanup_chroot() {
 trap cleanup_chroot EXIT
 
 prepare_chroot() {
-    # La pulizia finale (sezione 8) cancella sources.list: senza questo
-    # file una seconda build non trova i pacchetti.
+    # The final cleanup (section 8) deletes sources.list: without this
+    # file a second build cannot find the packages.
     if [ ! -f "$R/etc/apt/sources.list" ]; then
         printf 'deb %s %s main\n' "$MIRROR" "$SUITE" > "$R/etc/apt/sources.list"
     fi
-    # rm: nel rootfs /etc/resolv.conf e' un link a /run/resolv.conf, e cp
-    # scriverebbe nel file del host.
+    # rm: in the rootfs /etc/resolv.conf is a link to /run/resolv.conf,
+    # and cp would write into the host file.
     rm -f "$R/etc/resolv.conf"
     cp /etc/resolv.conf "$R/etc/resolv.conf"
     if ! mountpoint -q "$R/proc"; then mount -t proc proc "$R/proc"; fi
@@ -60,28 +60,28 @@ prepare_chroot() {
     if ! mountpoint -q "$R/dev/pts"; then mount --bind /dev/pts "$R/dev/pts"; fi
 }
 
-log "installo i pacchetti del profilo Lite"
+log "installing the Lite profile packages"
 prepare_chroot
-# I servizi non devono partire durante il build (non c'e' un init attivo).
+# Services must not start during the build (there is no running init).
 printf '#!/bin/sh\nexit 101\n' > "$R/usr/sbin/policy-rc.d"
 chmod 0755 "$R/usr/sbin/policy-rc.d"
-# LITE_PACKAGES e' su piu' righe: dentro il comando chroot le righe nuove
-# separerebbero i pacchetti dai comandi. Si mettono su una riga sola.
+# LITE_PACKAGES spans several lines: inside the chroot command the newlines
+# would separate the packages from the commands. Put them on one line.
 PKGS=$(printf '%s' "$LITE_PACKAGES" | tr '\n' ' ')
 # shellcheck disable=SC2086
 chroot "$R" /bin/sh -c "set -e
 export DEBIAN_FRONTEND=noninteractive
-# ForceIPv4: con solo AAAA il resolver di alcuni host fa attendere apt
-# per minuti (o lo blocca). Cosi' l'installazione non si pianta.
+# ForceIPv4: with AAAA only, the resolver of some hosts makes apt wait
+# for minutes (or blocks it). This way the installation does not hang.
 APT_OPTS='-o Acquire::ForceIPv4=true -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold'
 apt-get \$APT_OPTS update -qq
 apt-get install -y -qq --no-install-recommends \$APT_OPTS \\
     $PKGS
-apt-get clean" < /dev/null || die "installazione pacchetti Lite non riuscita"
+apt-get clean" < /dev/null || die "Lite package installation failed"
 rm -f "$R/usr/sbin/policy-rc.d"
 
-# -- 3. binari statici DinoLinux ---------------------------------------------
-log "aggiungo init, s6, busybox, sudo e dino-power"
+# -- 3. static DinoLinux binaries ---------------------------------------------
+log "adding init, s6, busybox, sudo and dino-power"
 mkdir -p "$R/usr/bin" "$R/bin"
 BUSYBOX="$CORE/bin/busybox"
 [ -x "$BUSYBOX" ] || BUSYBOX="$CORE/usr/bin/busybox"
@@ -97,15 +97,15 @@ chmod 4755 "$R/usr/bin/sudo"
     "$ROOT/packages/dino-power/power.c"
 chmod 4755 "$R/usr/bin/dino-power"
 
-# -- 4. overlay del profilo ---------------------------------------------------
-log "applico overlay/lite e overlay/base"
-# Debian ha usrmerge: /sbin e /bin sono link a usr/*. Si copia nei percorsi
-# veri, non nelle directory dell'overlay.
+# -- 4. profile overlay -------------------------------------------------------
+log "applying overlay/lite and overlay/base"
+# Debian uses usrmerge: /sbin and /bin are links to usr/*. Copy to the real
+# paths, not to the overlay directories.
 mkdir -p "$R/usr/sbin" "$R/usr/bin" "$R/usr/share/xsessions" \
     "$R/etc/udhcpc" "$R/etc/service"
 cp "$ROOT/overlay/lite/sbin/init" "$R/usr/sbin/init"
 cp -a "$ROOT/overlay/lite/etc/." "$R/etc/"
-# Lite usa SLiM sul server X: niente getty sulla VT 1 e niente LightDM.
+# Lite uses SLiM on the X server: no getty on VT 1 and no LightDM.
 rm -rf "$R/etc/service/getty-tty1" "$R/etc/service/lightdm" \
     "$R/etc/lightdm"
 cp -a "$ROOT/overlay/lite/usr/bin/." "$R/usr/bin/"
@@ -118,17 +118,17 @@ chmod 0755 "$R/usr/sbin/init" "$R"/etc/service/*/run \
     "$R/usr/bin/dino-terminal" \
     "$R/etc/udhcpc/default.script" 2>/dev/null || true
 
-# /etc e' dentro il squashfs di sola lettura: resolv.conf deve puntare a
-# /run (tmpfs). init scrive il valore iniziale, udhcpc i DNS del DHCP.
-# Il file di questo host (WSL, 10.255.255.254) non va nella ISO.
+# /etc is inside the read-only squashfs: resolv.conf must point to
+# /run (tmpfs). init writes the initial value, udhcpc the DHCP DNS.
+# The file of this host (WSL, 10.255.255.254) must not go into the ISO.
 rm -f "$R/etc/resolv.conf"
 ln -sfn /run/resolv.conf "$R/etc/resolv.conf"
 
-# -- 5. icone, temi e sfondi di marca ----------------------------------------
-log "installo le risorse di marca (lite)"
+# -- 5. brand icons, themes and wallpapers ------------------------------------
+log "installing the brand assets (lite)"
 sh "$ROOT/branding/install.sh" "$R" lite
 
-# IceWM: configurazione di sistema da /etc/X11/icewm, non /etc/icewm.
+# IceWM: system configuration from /etc/X11/icewm, not /etc/icewm.
 mkdir -p "$R/etc/X11/icewm"
 cp "$ROOT/branding/desktop/icewm/preferences" "$R/etc/X11/icewm/preferences"
 sed -i \
@@ -142,27 +142,27 @@ sed -i \
     "$R/etc/X11/icewm/preferences"
 cp "$ROOT/overlay/lite/etc/icewm/menu" "$R/etc/X11/icewm/menu"
 cp "$ROOT/overlay/lite/etc/icewm/keys" "$R/etc/X11/icewm/keys"
-printf '%s\n' '# Avvio sessione DinoLinux Lite.' 'dino-session &' \
+printf '%s\n' '# DinoLinux Lite session startup.' 'dino-session &' \
     > "$R/etc/X11/icewm/startup"
 chmod 0755 "$R/etc/X11/icewm/startup"
 
-# SLiM carica un tema solo se nella sua directory trova panel.png: senza
-# quel file torna al tema di default (sfondo verde, etichette inglesi).
-# Il pannello e' il chrome generico di SLiM, non un'immagine di marca.
+# SLiM loads a theme only if it finds panel.png in its directory: without
+# that file it falls back to the default theme (green background, English
+# labels). The panel is SLiM's generic chrome, not a brand image.
 if [ -f "$R/usr/share/slim/themes/dino/slim.theme" ]; then
     cp "$R/usr/share/slim/themes/default/panel.png" \
         "$R/usr/share/slim/themes/dino/panel.png"
-    # SLiM carica lo sfondo solo da <tema>/background.png.
+    # SLiM loads the wallpaper only from <theme>/background.png.
     cp "$R/usr/share/dino/wallpaper/dark.png" \
         "$R/usr/share/slim/themes/dino/background.png"
 fi
 
-# Tema IceWM e tema GTK/icone: vengono da branding/install.sh.
+# IceWM theme and GTK/icon theme: they come from branding/install.sh.
 mkdir -p "$R/usr/share/icewm/themes"
 cp -a "$ROOT/branding/desktop/icewm/themes/Dino" "$R/usr/share/icewm/themes/" 2>/dev/null || true
 
-# -- 6. utenti, gruppi, password ---------------------------------------------
-log "configuro utenti e gruppi"
+# -- 6. users, groups, passwords ----------------------------------------------
+log "configuring users and groups"
 chroot "$R" /bin/sh -c "
 set -e
 for g in wheel sudo audio video plugdev netdev cdrom; do
@@ -173,7 +173,7 @@ id dino >/dev/null 2>&1 || \
 usermod -aG wheel,sudo,audio,video,plugdev,netdev dino
 printf 'root:%s\ndino:%s\n' '$PW' '$PW' | chpasswd
 "
-# Home e scheletro con l'avvio della sessione.
+# Home and skeleton with the session startup.
 mkdir -p "$R/etc/skel/.icewm"
 printf '%s\n' 'dino-session &' > "$R/etc/skel/.icewm/startup"
 chmod 0755 "$R/etc/skel/.icewm/startup"
@@ -181,7 +181,7 @@ cp -a "$R/etc/skel/." "$R/home/dino/" 2>/dev/null || true
 chown -R 1000:1000 "$R/home/dino"
 chmod 0700 "$R/home/dino"
 
-# -- 7. identita' e servizi di base ------------------------------------------
+# -- 7. identity and base services --------------------------------------------
 printf '%s\n' dinolinux > "$R/etc/hostname"
 printf '127.0.0.1 localhost\n127.0.1.1 dinolinux\n::1 localhost\n' > "$R/etc/hosts"
 chroot "$R" /bin/sh -c 'dbus-uuidgen > /etc/machine-id' 2>/dev/null || \
@@ -200,19 +200,19 @@ HOME_URL="https://dinolinux.org/"
 PROFILE="$profile"
 EOF
 
-# Permessi dei file sensibili.
+# Permissions of the sensitive files.
 chmod 0600 "$R/etc/shadow"
 chmod 0644 "$R/etc/passwd" "$R/etc/group" "$R/etc/os-release"
 chmod 0440 "$R/etc/sudoers"
-# iputils-ping ha bisogno di cap_net_raw: dpkg la mette come xattr, che
-# qui non sempre arriva nel rootfs. setuid root funziona anche da squashfs.
+# iputils-ping needs cap_net_raw: dpkg sets it as an xattr, which does not
+# always reach the rootfs here. setuid root also works from squashfs.
 chmod 4755 "$R/usr/bin/ping" 2>/dev/null || true
 chmod 0700 "$R/root"
 chmod 1777 "$R/tmp"
 chmod 0751 "$R/var" 2>/dev/null || true
 
-# -- 8. pulizia: via documentazione, cache e marche Debian ------------------
-log "riduco il rootfs"
+# -- 8. cleanup: remove docs, cache and Debian branding -----------------------
+log "shrinking the rootfs"
 cleanup_chroot
 trap - EXIT
 chroot "$R" /bin/sh -c '
@@ -227,4 +227,4 @@ rm -f /etc/apt/sources.list.d/* /etc/apt/sources.list 2>/dev/null || true
 mkdir -p /usr/share/locale/C
 ' 2>/dev/null || true
 
-log "rootfs Lite pronto: $R ($(du -sh "$R" | cut -f1))"
+log "Lite rootfs ready: $R ($(du -sh "$R" | cut -f1))"

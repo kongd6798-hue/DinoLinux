@@ -1,84 +1,84 @@
-# Linee guida DinoLinux
+# DinoLinux guidelines
 
 ## 1. Slogan
 
-- **Principale: "Evolvi."**
-- Secondario: "Leggero per natura."
-- Descrittivo (una riga): "Linux essenziale, per hardware di ieri e di oggi."
+- **Primary: "Evolve."**
+- Secondary: "Light by nature."
+- Descriptive (one line): "Essential Linux, for yesterday's hardware and today's."
 
-Uso: "Evolvi." va in maiuscolo solo l'iniziale, con il punto. Non si traduce.
-Accanto al logo solo nella versione grande (poster, sito, schermata di avvio).
+Use: "Evolve." takes a capital letter only at the start, with the full stop. It is not
+translated. It sits next to the logo only in the large version (poster, website, boot
+screen).
 
-## 2. Il marchio
+## 2. The mark
 
-Un'impronta di dinosauro a tre dita, con un nodo quadrato sopra il dito centrale.
-Significato: fossile (robustezza, tempo lungo) + nodo (digitale, rete, pacchetti).
+A three-toe dinosaur footprint, with a square knot above the middle toe.
+Meaning: fossil (robustness, long time) + knot (digital, network, packages).
 
-- Il marchio da solo è il "logo compatto".
-- Con il wordmark "DinoLinux" è il "logo principale".
-- Il nodo è sempre ambra, tranne nella versione monocromatica.
+- The mark alone is the "compact logo".
+- With the "DinoLinux" wordmark it is the "main logo".
+- The knot is always amber, except in the monochrome version.
 
-## 3. Spazio libero e dimensioni minime
+## 3. Clear space and minimum sizes
 
-- Spazio libero attorno: almeno 1/4 dell'altezza del marchio su ogni lato.
-- Logo orizzontale: larghezza minima 96 px (stampa 28 mm).
-- Marchio: lato minimo 16 px. Sotto 24 px usare `favicon.svg`.
-- Icona applicazione: 32 px minimo.
-- Non ruotare, non deformare, non cambiare le proporzioni tra marchio e testo.
+- Clear space: at least 1/4 of the mark height on every side.
+- Horizontal logo: minimum width 96 px (28 mm in print).
+- Mark: minimum side 16 px. Below 24 px use `favicon.svg`.
+- Application icon: 32 px minimum.
+- Do not rotate, distort or change the proportions between mark and text.
 
-## 4. Versioni
+## 4. Versions
 
-| File | Quando |
+| File | When |
 |---|---|
-| `dinolinux-logo.svg` | fondi chiari (Ink su Bone) |
-| `dinolinux-logo-dark.svg` | fondi scuri (Bone su Ink) |
-| `dinolinux-logo-mono.svg` | una sola tinta, stampa, incisione |
-| `dinolinux-mark.svg` | spazi quadrati, pannelli, avatar |
-| `dinolinux-icon.svg` | launcher, .desktop, pacchetti |
-| `favicon.svg` | 16-32 px, sito e schede |
+| `dinolinux-logo.svg` | light backgrounds (Ink on Bone) |
+| `dinolinux-logo-dark.svg` | dark backgrounds (Bone on Ink) |
+| `dinolinux-logo-mono.svg` | one ink, print, engraving |
+| `dinolinux-mark.svg` | square spaces, panels, avatars |
+| `dinolinux-icon.svg` | launchers, .desktop files, packages |
+| `favicon.svg` | 16-32 px, website and tabs |
 
-## 5. Colore
+## 5. Colour
 
-Palette in `branding/palette/`. Regola: l'ambra è accento (massimo 10%
-della superficie), l'inchiostro è la base, il teal è la seconda voce.
-Mai ambra su bone per il testo.
+Palette in `branding/palette/`. Rule: amber is the accent (at most 10% of the surface),
+ink is the base, teal is the second voice. Never amber on bone for text.
 
-## 6. Tipografia
+## 6. Typography
 
-Inter per l'interfaccia, JetBrains Mono per terminale e log. Vedi
+Inter for the interface, JetBrains Mono for the terminal and logs. See
 `branding/fonts/fonts.md`.
 
-## 7. Movimento
+## 7. Motion
 
-- Durata 120-200 ms, `ease-out`.
-- Solo opacità e trasformazioni: niente blur, niente ombre grandi.
-- Il boot non anima nulla oltre una barra: su un Pentium 4 un'animazione
-  costa più di quanto valga.
-- Rispettare "riduci animazioni" quando il sistema lo espone.
+- Duration 120-200 ms, `ease-out`.
+- Opacity and transforms only: no blur, no large shadows.
+- The boot animates nothing beyond a bar: on a Pentium 4 an animation costs more than it
+  is worth.
+- Respect "reduce motion" when the system exposes it.
 
-## 8. Icone
+## 8. Icons
 
-Griglia 24×24, tratto 1.75, estremità arrotondate, due toni (ambra + neutro).
-Nessun dettaglio sotto 1.5 px. Vedi `branding/icons/`.
+24×24 grid, 1.75 stroke, rounded ends, two tones (amber + neutral). No detail below
+1.5 px. See `branding/icons/`.
 
-## 9. Cosa non fare
+## 9. What not to do
 
-1. Non usare il logo come sfondo a piena opacità: massimo 8%.
-2. Non aggiungere ombre nette o contorni spessi.
-3. Non mettere il wordmark su foto o textures senza pannello di contrasto.
-4. Non inventare nuovi colori fuori dalla palette.
-5. Non usare il marchio per indicare approvazione di terzi.
-6. Non tradurre "DinoLinux" e non spezzarlo in "Dino Linux" nel logo.
+1. Do not use the logo as a full-opacity background: 8% maximum.
+2. Do not add hard shadows or thick outlines.
+3. Do not put the wordmark on photos or textures without a contrast panel.
+4. Do not invent new colours outside the palette.
+5. Do not use the mark to imply endorsement by a third party.
+6. Do not translate "DinoLinux" and do not split it into "Dino Linux" in the logo.
 
-## 10. Applicazioni
+## 10. Applications
 
-| Dove | File |
+| Where | File |
 |---|---|
 | GRUB | `branding/boot/grub/theme.txt` |
 | Splash | `branding/boot/splash/` |
 | Desktop | `branding/wallpaper/` |
-| Icone | `branding/icons/Dino/` |
+| Icons | `branding/icons/Dino/` |
 | GTK / Qt | `branding/gtk/`, `branding/qt/` |
 | Login | `branding/login/` |
 | Installer | `branding/installer/mockups/` |
-| Sito | `branding/web/brand.css` |
+| Website | `branding/web/brand.css` |

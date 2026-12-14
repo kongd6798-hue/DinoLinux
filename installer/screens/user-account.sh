@@ -1,22 +1,22 @@
 #!/bin/sh
-# installer/screens/user-account.sh - schermata "Utente".
+# installer/screens/user-account.sh - "User" screen.
 #
-# Raccoglie nome utente, nome completo, password (doppia conferma) e
-# password di root. La password e' obbligatoria: senza di essa lo script
-# esce con errore. Nel file di risposte finisce solo l'hash SHA-512.
+# Collects user name, full name, password (double entry) and root password.
+# The password is mandatory: without it the script exits with an error.
+# Only the SHA-512 hash goes into the answer file.
 #
-#   user-account.sh [file-risposte]            interattivo (dialog o testo)
-#   user-account.sh --check                    stampa solo lo stato attuale
+#   user-account.sh [answer-file]              interactive (dialog or text)
+#   user-account.sh --check                    print the current state only
 #
-# Con DINO_NONINTERACTIVE=1 accetta i valori da USER_NAME,
-# USER_FULLNAME, USER_PASSWORD e ROOT_PASSWORD: serve ai test.
+# With DINO_NONINTERACTIVE=1 it takes the values from USER_NAME,
+# USER_FULLNAME, USER_PASSWORD and ROOT_PASSWORD: the tests use this.
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 LIB="$HERE/../lib/users.sh"
 CONF=${1:-/tmp/dino-install.conf}
 
-[ -r "$LIB" ] || { echo "manca $LIB" >&2; exit 1; }
+[ -r "$LIB" ] || { echo "missing $LIB" >&2; exit 1; }
 # shellcheck source=/dev/null
 . "$LIB"
 
@@ -97,18 +97,18 @@ else
     printf '%s\n' "$root_password" >&2
 fi
 
-# Controlli finali: nessun campo obbligatorio vuoto.
+# Final checks: no mandatory field left empty.
 users_valid_name "$username" >&2 ||
-    { echo "utente non valido: $username" >&2; exit 2; }
-[ -n "$password" ] || { echo "password obbligatoria" >&2; exit 2; }
-[ -n "$root_password" ] || { echo "password di root obbligatoria" >&2; exit 2; }
+    { echo "invalid user: $username" >&2; exit 2; }
+[ -n "$password" ] || { echo "password is mandatory" >&2; exit 2; }
+[ -n "$root_password" ] || { echo "root password is mandatory" >&2; exit 2; }
 [ "${#root_password}" -ge 8 ] ||
-    { echo "password di root troppo corta" >&2; exit 2; }
+    { echo "root password too short" >&2; exit 2; }
 problem=$(users_check_password "$password" "$username") || problem=
-[ -z "$problem" ] || { echo "password rifiutata: $problem" >&2; exit 2; }
+[ -z "$problem" ] || { echo "password rejected: $problem" >&2; exit 2; }
 
 USER_NAME=$username USER_FULLNAME=$fullname \
 USER_PASSWORD=$password ROOT_PASSWORD=$root_password \
     users_write_conf "$CONF"
 
-echo "utente=$username home=/home/$username gruppi=wheel,sudo" >&2
+echo "user=$username home=/home/$username groups=wheel,sudo" >&2

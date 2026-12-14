@@ -1,5 +1,5 @@
-/* DinoLinux - CSS di marca per sito e mockup.
-   Usa le variabili di ../palette/palette.css oppure i valori qui sotto. */
+/* DinoLinux - brand CSS for the website and the mockups.
+   Uses the variables from ../palette/palette.css or the values below. */
 
 :root {
   --ink: #161b22;
@@ -15,8 +15,8 @@
   --danger: #c0553f;
   --radius: 8px;
   --radius-lg: 14px;
-  /* DejaVu copre accenti, cirillico e greco; Noto copre arabo e CJK.
-     Il sistema usa lo stesso ordine in /usr/share/fonts. */
+  /* DejaVu covers accents, Cyrillic and Greek; Noto covers Arabic and CJK.
+     The system uses the same order in /usr/share/fonts. */
   --font: "Inter", "DejaVu Sans", "Noto Sans", "Noto Sans Arabic",
           "Noto Sans CJK SC", "Noto Sans CJK JP", "Noto Sans CJK KR", sans-serif;
   --mono: "JetBrains Mono", "DejaVu Sans Mono", "Noto Sans Mono", monospace;
@@ -41,7 +41,7 @@ a:hover { color: var(--amber-deep); text-decoration: underline; }
 h1, h2, h3 { color: var(--bone); margin: 0 0 8px; line-height: 1.25; text-wrap: balance; }
 p, li, td, th, button, label { overflow-wrap: anywhere; }
 
-/* Arabo e altre scritture RTL: la barra passa a destra. */
+/* Arabic and other RTL scripts: the rail moves to the right. */
 [dir="rtl"] .dino-rail { border-right: 0; border-left: 1px solid var(--line); }
 [dir="rtl"] .dino-top img,
 [dir="rtl"] .dino-done img { transform: none; }
@@ -53,7 +53,7 @@ p { margin: 0 0 12px; }
 small, .muted { color: var(--muted); }
 code, .mono { font-family: var(--mono); font-size: 12px; }
 
-/* --- Struttura di una finestra mockup ---------------------------------- */
+/* --- Mockup window structure ------------------------------------------- */
 .dino-app {
   width: min(1024px, 96vw);
   height: min(660px, 92vh);
@@ -136,7 +136,7 @@ code, .mono { font-family: var(--mono); font-size: 12px; }
 }
 .dino-footer .dino-spacer { flex: 1; }
 
-/* --- Componenti --------------------------------------------------------- */
+/* --- Components --------------------------------------------------------- */
 .dino-btn {
   appearance: none;
   border: 1px solid var(--line);

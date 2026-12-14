@@ -1,13 +1,13 @@
 #!/bin/sh
-# build/iso.sh <arch> <profilo> - crea la ISO ibrida con GRUB 2.
+# build/iso.sh <arch> <profile> - create the hybrid ISO with GRUB 2.
 #
-# Fase 1: il sistema vive in un initramfs (rootfs in RAM).
-# Fase 2: squashfs + overlay per i profili Lite e Desktop.
+# Phase 1: the system lives in an initramfs (rootfs in RAM).
+# Phase 2: squashfs + overlay for the Lite and Desktop profiles.
 set -eu
 . "$(dirname "$0")/lib/common.sh"
 
-arch=${1:?uso: iso.sh <arch> <profilo>}
-profile=${2:?uso: iso.sh <arch> <profilo>}
+arch=${1:?usage: iso.sh <arch> <profile>}
+profile=${2:?usage: iso.sh <arch> <profile>}
 load_arch "$arch"
 load_profile "$profile"
 
@@ -17,8 +17,8 @@ K="$OUT/kernel/$arch"
 RF="$OUT/rootfs/$arch/$profile"
 stage="$OUT/iso/$arch/$profile/stage"
 
-[ -f "$K/bzImage" ] || die "kernel mancante: esegui make kernel-$arch"
-[ -f "$RF.initramfs.cpio.gz" ] || die "rootfs mancante: esegui make rootfs-$arch"
+[ -f "$K/bzImage" ] || die "kernel missing: run make kernel-$arch"
+[ -f "$RF.initramfs.cpio.gz" ] || die "rootfs missing: run make rootfs-$arch"
 
 rm -rf "$stage"
 mkdir -p "$stage/boot/grub"
@@ -26,7 +26,7 @@ mkdir -p "$stage/boot/grub"
 cp "$K/bzImage" "$stage/boot/vmlinuz"
 cp "$RF.initramfs.cpio.gz" "$stage/boot/initramfs.cpio.gz"
 
-# Tema GRUB: marchio, colori e menu coerenti con l'identita' visiva.
+# GRUB theme: mark, colours and menu consistent with the visual identity.
 if [ -f "$ROOT/branding/boot/grub/theme.txt" ]; then
     mkdir -p "$stage/boot/grub/theme"
     cp "$ROOT/branding/boot/grub/theme.txt" "$stage/boot/grub/theme/"
@@ -62,12 +62,12 @@ if [ -f "$stage/boot/grub/theme/theme.txt" ]; then
 fi
 
 if [ "$arch" = x86 ] && [ ! -d /usr/lib/grub/i386-efi ]; then
-    warn "manca grub-efi-ia32-bin: la ISO x86 avvia in BIOS, non in UEFI 32"
+    warn "grub-efi-ia32-bin is missing: the x86 ISO boots in BIOS, not in 32-bit UEFI"
 fi
 
 iso="$OUT/iso/$arch/$profile/dinolinux-$profile-$arch-$VERSION.iso"
-log "creo la ISO $arch/$profile"
+log "creating the ISO $arch/$profile"
 grub-mkrescue --compress=xz -o "$iso" "$stage" >/dev/null
 
 ln -sfn "$(basename "$iso")" "$OUT/iso/$arch/$profile/latest.iso"
-log "ISO pronta: $iso ($(du -h "$iso" | cut -f1))"
+log "ISO ready: $iso ($(du -h "$iso" | cut -f1))"

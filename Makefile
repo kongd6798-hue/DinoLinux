@@ -1,13 +1,13 @@
-# DinoLinux - build di fase 1.
-# Primo obiettivo: x86_64 con boot in QEMU. Poi x86.
+# DinoLinux - phase 1 build.
+# First goal: x86_64 booting in QEMU. Then x86.
 #
-#   make x86_64-core     kernel + rootfs + ISO per x86_64
-#   make x86-core        idem per x86 (32 bit)
-#   make run-x86_64      avvia la ISO in QEMU (BIOS)
-#   make run-x86_64-uefi avvia la ISO in QEMU (UEFI)
-#   make help            elenco dei target
+#   make x86_64-core     kernel + rootfs + ISO for x86_64
+#   make x86-core        the same for x86 (32-bit)
+#   make run-x86_64      boot the ISO in QEMU (BIOS)
+#   make run-x86_64-uefi boot the ISO in QEMU (UEFI)
+#   make help            list the targets
 #
-# Il build gira su un host Linux. Su Windows i target non funzionano.
+# The build runs on a Linux host. On Windows the targets do not work.
 
 SHELL   := /bin/sh
 ROOT    := $(CURDIR)
@@ -21,8 +21,8 @@ ISO     := out/iso/$(ARCH)/$(PROFILE)/latest.iso
 
 export FORCE ROOT
 
-# I target kernel-*/rootfs-*/iso-* usano le regole con modello qui sotto:
-# non vanno elencati come .PHONY, o la regola esplicita vuota li coprirebbe.
+# The kernel-*/rootfs-*/iso-* targets use the pattern rules below:
+# do not list them as .PHONY, or the empty explicit rule would cover them.
 .PHONY: help all image fetch run run-uefi check brand clean distclean \
         x86_64-core x86-core \
         run-x86_64 run-x86 run-x86_64-uefi run-x86-uefi i18n i18n-check \
@@ -30,38 +30,38 @@ export FORCE ROOT
         test-security lite rootfs-lite iso-lite test-lite
 
 help:
-	@echo "DinoLinux - build di fase 1 (versione $(VERSION))"
+	@echo "DinoLinux - phase 1 build (version $(VERSION))"
 	@echo ""
-	@echo "  make x86_64-core        sistema Core x86_64 (kernel, rootfs, ISO)"
-	@echo "  make x86-core           sistema Core x86 (32 bit)"
-	@echo "  make image              usa ARCH=<arch> PROFILE=<profilo>"
+	@echo "  make x86_64-core        Core x86_64 system (kernel, rootfs, ISO)"
+	@echo "  make x86-core           Core x86 system (32-bit)"
+	@echo "  make image              use ARCH=<arch> PROFILE=<profile>"
 	@echo ""
-	@echo "  make fetch              scarica e verifica i sorgenti"
-	@echo "  make kernel-x86_64      solo il kernel"
-	@echo "  make rootfs-x86_64      solo il rootfs (PROFILE=core)"
-	@echo "  make iso-x86_64         solo la ISO"
+	@echo "  make fetch              download and verify the sources"
+	@echo "  make kernel-x86_64      kernel only"
+	@echo "  make rootfs-x86_64      rootfs only (PROFILE=core)"
+	@echo "  make iso-x86_64         ISO only"
 	@echo ""
-	@echo "  make run-x86_64         ISO in QEMU, BIOS, console seriale"
-	@echo "  make run-x86_64-uefi    ISO in QEMU, UEFI (serve OVMF)"
-	@echo "  make test-bios          boot automatico BIOS: kernel, PID 1, login, poweroff"
-	@echo "  make test-uefi          come test-bios, con UEFI (serve OVMF)"
-	@echo "  make test-reboot        boot, riavvio, secondo boot, poweroff"
-	@echo "  make test-net           rete: DHCP, DNS, ping (virtio-net)"
-	@echo "  make test-net-e1000     come test-net, con scheda Intel e1000"
-	@echo "  make test-security     utenti, login, sudo, password, permessi"
+	@echo "  make run-x86_64         ISO in QEMU, BIOS, serial console"
+	@echo "  make run-x86_64-uefi    ISO in QEMU, UEFI (needs OVMF)"
+	@echo "  make test-bios          automatic BIOS boot: kernel, PID 1, login, poweroff"
+	@echo "  make test-uefi          like test-bios, with UEFI (needs OVMF)"
+	@echo "  make test-reboot        boot, reboot, second boot, poweroff"
+	@echo "  make test-net           network: DHCP, DNS, ping (virtio-net)"
+	@echo "  make test-net-e1000     like test-net, with an Intel e1000 card"
+	@echo "  make test-security      users, login, sudo, passwords, permissions"
 	@echo ""
-	@echo "  make lite              rootfs + ISO del profilo grafico Lite"
-	@echo "  make rootfs-lite       solo il rootfs Lite (serve root: debootstrap)"
-	@echo "  make iso-lite          solo la ISO Lite (squashfs + initramfs)"
-	@echo "  make test-lite         login grafico, desktop, wallpaper, app, screenshot"
-	@echo "  make check              controlla la sintassi degli script"
-	@echo "  make i18n               compila i cataloghi di traduzione"
-	@echo "  make i18n-check         controlla traduzioni, chiavi e placeholder"
-	@echo "  make brand              rigenera logo, sfondi e PNG del branding"
-	@echo "  make clean              rimuove rootfs e ISO"
-	@echo "  make distclean          rimuove tutto out/ e sources/"
+	@echo "  make lite               rootfs + ISO of the Lite graphical profile"
+	@echo "  make rootfs-lite        Lite rootfs only (needs root: debootstrap)"
+	@echo "  make iso-lite           Lite ISO only (squashfs + initramfs)"
+	@echo "  make test-lite          graphical login, desktop, wallpaper, apps, screenshots"
+	@echo "  make check               check the script syntax"
+	@echo "  make i18n                compile the translation catalogues"
+	@echo "  make i18n-check          check translations, keys and placeholders"
+	@echo "  make brand               regenerate the branding logo, wallpapers and PNGs"
+	@echo "  make clean               remove rootfs and ISO"
+	@echo "  make distclean           remove all of out/ and sources/"
 	@echo ""
-	@echo "Variabili: ARCH=x86_64|x86  PROFILE=core  FORCE=1 (ignora la cache)"
+	@echo "Variables: ARCH=x86_64|x86  PROFILE=core  FORCE=1 (ignore the cache)"
 
 all: x86_64-core x86-core
 
@@ -121,7 +121,7 @@ test-security:
 	@python3 scripts/qemu-security-test.py --iso $(ISO) \
 		--log out/test-security.log
 
-# Profilo Lite: rootfs Debian + X11 + IceWM, ISO con squashfs.
+# Lite profile: Debian rootfs + X11 + IceWM, ISO with squashfs.
 lite: rootfs-lite iso-lite
 
 rootfs-lite:
@@ -138,14 +138,14 @@ run-uefi: run-x86_64-uefi
 
 run-x86_64-uefi:
 	@test -f /usr/share/OVMF/OVMF_CODE.fd || \
-		{ echo "manca /usr/share/OVMF/OVMF_CODE.fd (pacchetto ovmf)"; exit 1; }
+		{ echo "/usr/share/OVMF/OVMF_CODE.fd is missing (ovmf package)"; exit 1; }
 	@qemu-system-x86_64 -m $(QEMU_RAM) -nographic \
 		-drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE.fd \
 		-cdrom out/iso/x86_64/$(PROFILE)/latest.iso
 
 run-x86-uefi:
 	@test -f /usr/share/OVMF/OVMF32_CODE.fd || \
-		{ echo "manca /usr/share/OVMF/OVMF32_CODE.fd (OVMF 32 bit)"; exit 1; }
+		{ echo "/usr/share/OVMF/OVMF32_CODE.fd is missing (32-bit OVMF)"; exit 1; }
 	@qemu-system-i386 -m $(QEMU_RAM) -nographic \
 		-drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF32_CODE.fd \
 		-cdrom out/iso/x86/$(PROFILE)/latest.iso
@@ -164,10 +164,10 @@ brand:
 check:
 	@for f in build/*.sh build/lib/*.sh packages/*/recipe.sh branding/install.sh \
 		i18n/lib/*.sh i18n/tz/dino-tz installer/lib/*.sh installer/screens/*.sh; do \
-		sh -n "$$f" || { echo "errore di sintassi: $$f"; exit 1; }; \
+		sh -n "$$f" || { echo "syntax error: $$f"; exit 1; }; \
 	done
 	@python3 i18n/tools/validate.py
-	@echo "sintassi ok"
+	@echo "syntax ok"
 
 clean:
 	rm -rf out/rootfs out/iso out/kernel

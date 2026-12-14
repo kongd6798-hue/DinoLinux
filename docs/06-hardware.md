@@ -1,55 +1,57 @@
 # 06 — Hardware
 
-## 1. Obiettivi
+## 1. Targets
 
-| Macchina | Anno | Architettura | Profilo | RAM |
+| Machine | Year | Architecture | Profile | RAM |
 |---|---|---|---|---|
 | Pentium 4 | 2000-2008 | x86 | Core, Lite | 512 MB - 2 GB |
 | Core 2 Duo | 2006-2011 | x86_64 | Lite, Desktop | 1-4 GB |
 | Atom N270 / D410 | 2008-2012 | x86 (PAE) | Core, Lite | 1-2 GB |
-| Atom Bay Trail | 2013-2016 | x86_64 con UEFI 32 | Lite | 2 GB |
-| PC moderno | 2020+ | x86_64 | Desktop | 8 GB+ |
+| Atom Bay Trail | 2013-2016 | x86_64 with 32-bit UEFI | Lite | 2 GB |
+| Modern PC | 2020+ | x86_64 | Desktop | 8 GB+ |
 
-## 2. Hardware vecchio: ottimizzazioni
+## 2. Old hardware: optimisations
 
-### 2.1 Compilazione
+### 2.1 Compilation
 
-| Ottimizzazione | Effetto | Costo |
+| Optimisation | Effect | Cost |
 |---|---|---|
-| `-march=i686` senza SSE | funziona su Pentium III, Celeron, Geode | nessuno |
-| `-O2` e non `-O3` | codice più piccolo, meno cache miss | nessuno |
-| `-Os` per i pacchetti di sistema più grandi | meno RAM e I/O | ~2-5% CPU |
-| niente LTO | build più semplici | binari 3-8% più grandi |
-| strip + `-g0` | meno spazio su disco | debug assente (pacchetti `-dbg` separati) |
-| `-fno-asynchronous-unwind-tables` su C | binari più piccoli | backtrace C limitati |
+| `-march=i686` without SSE | works on Pentium III, Celeron, Geode | none |
+| `-O2` instead of `-O3` | smaller code, fewer cache misses | none |
+| `-Os` for the larger system packages | less RAM and I/O | ~2-5% CPU |
+| no LTO | simpler builds | 3-8% larger binaries |
+| strip + `-g0` | less disk space | no debug info (separate `-dbg` packages) |
+| `-fno-asynchronous-unwind-tables` for C | smaller binaries | limited C backtraces |
 
-Nessuna build "per CPU": una ISO per architettura, non una per modello. Il guadagno di `-mtune=pentium4`
-sarebbe 1-2% e costerebbe il doppio dei test.
+No per-CPU builds: one ISO per architecture, not one per model. `-mtune=pentium4` would
+gain 1-2% and cost twice the testing.
 
 ### 2.2 Kernel
 
 - `CONFIG_M686`, `CONFIG_X86_PAE` (NX bit), `CONFIG_HIGHMEM4G`.
-- `CONFIG_HZ_250`, `CONFIG_NO_HZ_IDLE`: meno wakeup a riposo.
-- `CONFIG_PREEMPT_VOLUNTARY`: buona reattività senza il costo di `PREEMPT`.
-- Moduli compressi con **gzip**: su Pentium 4 xz decompressa lentamente.
-- `CONFIG_CC_OPTIMIZE_FOR_SIZE=y` per il kernel x86.
-- Niente debug, niente tracing, niente KASAN.
-- Driver di storage built-in (`ata_piix`, `ahci`, `ext4`) → nessun initramfs.
+- `CONFIG_HZ_250`, `CONFIG_NO_HZ_IDLE`: fewer wakeups at rest.
+- `CONFIG_PREEMPT_VOLUNTARY`: good responsiveness without the cost of `PREEMPT`.
+- Modules compressed with **gzip**: xz decompresses slowly on a Pentium 4.
+- `CONFIG_CC_OPTIMIZE_FOR_SIZE=y` for the x86 kernel.
+- No debug, no tracing, no KASAN.
+- Storage drivers built in (`ata_piix`, `ahci`, `ext4`) → no initramfs.
 
 ### 2.3 Boot
 
-- GRUB timeout 1 s, menu nascosto con `SHIFT` per mostrarlo.
-- Kernel `quiet loglevel=3`, console in framebuffer (`vga=791` solo se serve; meglio `nomodeset` come opzione di recupero).
-- udev con `udev.children-max` basso e `--debug` disattivato.
-- s6 avvia i servizi in parallelo; ogni servizio che non serve al boot è `oneshot` o assente.
-- Niente `systemd-udev-settle`. Se un dispositivo è lento, si usa `wait-for` mirato.
+- GRUB timeout 1 s, menu hidden with `SHIFT` to show it.
+- Kernel `quiet loglevel=3`, console on framebuffer (`vga=791` only if needed; better
+  `nomodeset` as a recovery option).
+- udev with a low `udev.children-max` and `--debug` off.
+- s6 starts services in parallel; every service not needed at boot is `oneshot` or
+  absent.
+- No `systemd-udev-settle`. If a device is slow, use a targeted `wait-for`.
 
-### 2.4 Memoria
+### 2.4 Memory
 
-Configurazione `/etc/sysctl.d/10-dino-lowmem.conf`:
+Configuration `/etc/sysctl.d/10-dino-lowmem.conf`:
 
 ```
-vm.swappiness = 100          # con zram: sposta pagine fredde in RAM compressa
+vm.swappiness = 100          # with zram: move cold pages to compressed RAM
 vm.vfs_cache_pressure = 50
 vm.dirty_ratio = 10
 vm.dirty_background_ratio = 3
@@ -57,117 +59,121 @@ kernel.nmi_watchdog = 0
 ```
 
 zram (`/etc/s6/.../zram`):
-- dimensione 40% della RAM, massimo 1 GB;
-- algoritmo `lzo-rle` (più veloce di zstd su CPU vecchie);
-- swap su zram attivo subito;
-- nessuna partizione swap su disco di default (usura e lentezza).
+- size 40% of RAM, maximum 1 GB;
+- algorithm `lzo-rle` (faster than zstd on old CPUs);
+- swap on zram enabled at boot;
+- no swap partition on disk by default (wear and slowness).
 
-Effetto su 1 GB: circa 300-400 MB di memoria "extra" compressa, sufficienti per Lite con browser leggero.
+Effect on 1 GB: about 300-400 MB of "extra" compressed memory, enough for Lite with a
+light browser.
 
-### 2.5 Disco
+### 2.5 Disk
 
-- ext4 con `noatime`, journal standard (non `data=writeback`: rischio troppo alto).
-- `commit=60` per ridurre le scritture (accetta di perdere 60 s in caso di crash).
-- scheduler `mq-deadline` su HDD (regola udev).
-- `fstrim` periodico solo su SSD, via servizio s6 settimanale (`snooze` o `s6` timer).
+- ext4 with `noatime`, standard journal (not `data=writeback`: risk too high).
+- `commit=60` to reduce writes (accepts losing 60 s after a crash).
+- `mq-deadline` scheduler on HDDs (udev rule).
+- Periodic `fstrim` only on SSDs, through a weekly s6 service (`snooze` or an s6 timer).
 
-### 2.6 Grafica vecchia
+### 2.6 Old graphics
 
-- Intel GMA 950/965: driver `intel` (DDX) o `modesetting`; 3D via Mesa `i915` con `LIBGL_ALWAYS_SOFTWARE=1`
-  se le prestazioni sono pessime.
-- ATI Radeon Xpress/HD 2000-4000: `radeon` + Mesa. `amdgpu` solo da GCN 1.0 in su.
-- NVIDIA GeForce 6/7/8: `nouveau`. Prestazioni 3D limitate; va detto all'utente.
-- Compositing disattivato su Lite (IceWM non lo usa).
-- Frame buffer console con font `ter-v16n` per leggibilità su 1024x768.
+- Intel GMA 950/965: `intel` (DDX) or `modesetting` driver; 3D through Mesa `i915` with
+  `LIBGL_ALWAYS_SOFTWARE=1` if performance is poor.
+- ATI Radeon Xpress/HD 2000-4000: `radeon` + Mesa. `amdgpu` only from GCN 1.0 onward.
+- NVIDIA GeForce 6/7/8: `nouveau`. Limited 3D performance; the user is told.
+- Compositing off on Lite (IceWM does not use it).
+- Console framebuffer with the `ter-v16n` font for readability at 1024x768.
 
-### 2.7 Cosa non fare
+### 2.7 What not to do
 
-- Non disattivare le mitigazioni Spectre/Meltdown per guadagnare prestazioni: su hardware condiviso è irresponsabile.
-  Su macchine single-user molto vecchie l'utente può farlo con un parametro kernel documentato (`mitigations=off`).
-- Non usare `prelink`: deprecato e fragile.
-- Non compilare il kernel con `-O3`.
-- Non usare Btrfs su HDD vecchi: CoW e compressione aumentano latenza e RAM.
+- Do not disable the Spectre/Meltdown mitigations to gain performance: on shared
+  hardware it is irresponsible. On very old single-user machines the user can do it with
+  a documented kernel parameter (`mitigations=off`).
+- Do not use `prelink`: deprecated and fragile.
+- Do not build the kernel with `-O3`.
+- Do not use Btrfs on old HDDs: CoW and compression raise latency and RAM use.
 
-## 3. Hardware moderno
+## 3. Modern hardware
 
-### 3.1 UEFI e Secure Boot
+### 3.1 UEFI and Secure Boot
 
-- GRUB `x86_64-efi`, ESP FAT32.
+- GRUB `x86_64-efi`, FAT32 ESP.
 - Secure Boot:
-  - Fase 1-5: **disattivato**. L'installer avvisa e spiega come disattivarlo.
-  - Fase 6: shim firmato Microsoft + chiave MOK, oppure enroll manuale della nostra chiave.
-    Il primo richiede un processo con Microsoft (settimane/mesi); il secondo è fattibile subito
-    ma l'utente deve enrollare la chiave al primo boot.
-- Firmware bug (Alienware, alcuni Lenovo): GRUB può richiedere `--no-nvram` o `efibootmgr -c`.
-  L'installer prova GRUB e, se fallisce, usa `efibootmgr` direttamente.
+  - Phases 1-5: **off**. The installer warns and explains how to turn it off.
+  - Phase 6: Microsoft-signed shim + MOK key, or manual enrollment of our key. The first
+    needs a process with Microsoft (weeks or months); the second is possible at once, but
+    the user must enroll the key at first boot.
+- Firmware bugs (Alienware, some Lenovo): GRUB may need `--no-nvram` or `efibootmgr -c`.
+  The installer tries GRUB and, if it fails, uses `efibootmgr` directly.
 
-### 3.2 NVMe e SSD
+### 3.2 NVMe and SSD
 
-- `CONFIG_BLK_DEV_NVME=y` built-in.
-- Scheduler `none` (multiqueue) via udev.
-- `discard` non nei mount options: si usa `fstrim` periodico (meno impatto).
-- Hibernation non supportata di default (richiede swap ≥ RAM e initramfs con resume).
+- `CONFIG_BLK_DEV_NVME=y` built in.
+- `none` scheduler (multiqueue) through udev.
+- `discard` not in the mount options: periodic `fstrim` is used (lower impact).
+- Hibernation not supported by default (needs swap ≥ RAM and an initramfs with resume).
 
 ### 3.3 USB 3
 
 - `CONFIG_USB_XHCI_HCD=y`, `CONFIG_USB_STORAGE=y`, `CONFIG_USB_UAS=y`.
-- Alimentazione: `usbcore.autosuspend=-1` su Desktop se mouse/tastiere si disconnettono.
-- Live USB: la ISO è ibrida, scrivibile con `dd`. Avvio da USB 2 e 3.
+- Power: `usbcore.autosuspend=-1` on Desktop if mice or keyboards disconnect.
+- Live USB: the ISO is hybrid and can be written with `dd`. Boot from USB 2 and 3.
 
-### 3.4 Wi-Fi moderno
+### 3.4 Modern Wi-Fi
 
-- Driver: `iwlwifi` (Intel), `ath10k`/`ath11k`/`ath12k` (Qualcomm), `rtw88`/`rtw89` (Realtek),
-  `mt76` (MediaTek), `brcmfmac` (Broadcom).
-- Firmware in `linux-firmware`, filtrato. `regulatory.db` incluso.
-- `wpa_supplicant` 2.11 con `nl80211`.
-- Wi-Fi 6/6E: funziona se il kernel e il firmware la supportano. Wi-Fi 7: solo kernel recenti.
-- `iwd` come alternativa a wpa_supplicant: più moderno ma più RAM. Non default.
+- Drivers: `iwlwifi` (Intel), `ath10k`/`ath11k`/`ath12k` (Qualcomm), `rtw88`/`rtw89`
+  (Realtek), `mt76` (MediaTek), `brcmfmac` (Broadcom).
+- Firmware in `linux-firmware`, filtered. `regulatory.db` included.
+- `wpa_supplicant` 2.11 with `nl80211`.
+- Wi-Fi 6/6E: works if the kernel and firmware support it. Wi-Fi 7: recent kernels only.
+- `iwd` as an alternative to `wpa_supplicant`: more modern but uses more RAM. Not the
+  default.
 
 ### 3.5 GPU
 
-| GPU | Driver kernel | Userspace | Note |
+| GPU | Kernel driver | Userspace | Notes |
 |---|---|---|---|
-| Intel integrata (HD, Iris, Arc) | `i915` / `xe` | Mesa | buon supporto |
-| AMD (GCN, RDNA) | `amdgpu` | Mesa RADV | ottimo supporto open |
-| NVIDIA (nouveau) | `nouveau` | Mesa NVK (nuovo) o nv50 | 3D limitato |
-| NVIDIA proprietario | `nvidia` | driver closed | **non con musl** |
+| Intel integrated (HD, Iris, Arc) | `i915` / `xe` | Mesa | good support |
+| AMD (GCN, RDNA) | `amdgpu` | Mesa RADV | excellent open support |
+| NVIDIA (nouveau) | `nouveau` | Mesa NVK (new) or nv50 | limited 3D |
+| NVIDIA proprietary | `nvidia` | closed driver | **not with musl** |
 
-Vulkan: `vulkan-radeon`, `vulkan-intel`, `vulkan-nouveau` (sperimentale). Su Lite non necessario.
-VA-API per decodifica video: `intel-media-driver` o `mesa-va` (radeonsi). Su Pentium 4 non serve.
+Vulkan: `vulkan-radeon`, `vulkan-intel`, `vulkan-nouveau` (experimental). Not needed on
+Lite. VA-API for video decoding: `intel-media-driver` or `mesa-va` (radeonsi). Not needed
+on a Pentium 4.
 
-### 3.6 Altro hardware moderno
+### 3.6 Other modern hardware
 
-- Bluetooth: `bluez` opzionale, non preinstallato.
-- Audio moderna: PipeWire su Desktop con RAM ≥ 2 GB; ALSA altrove.
-- Stampa: CUPS opzionale.
-- Lettore impronte: `fprintd` opzionale, non default.
-- Thunderbolt: driver kernel, nessun demone.
+- Bluetooth: `bluez` optional, not preinstalled.
+- Modern audio: PipeWire on Desktop with RAM ≥ 2 GB; ALSA elsewhere.
+- Printing: CUPS optional.
+- Fingerprint reader: `fprintd` optional, not default.
+- Thunderbolt: kernel driver, no daemon.
 
-## 4. Matrice di supporto
+## 4. Support matrix
 
-| Componente | x86 | x86_64 | Note |
+| Component | x86 | x86_64 | Notes |
 |---|---|---|---|
-| BIOS legacy | sì | sì | |
-| UEFI 64 | no | sì | una ISO x86 non avvia su UEFI 64 senza CSM |
-| UEFI 32 | sì | sì (con `BOOTIA32.EFI`) | Atom, Mac 2006-2007 |
-| NVMe | sì | sì | |
-| USB 3 | sì | sì | |
-| Wi-Fi | sì | sì | dipende dal firmware |
-| Intel/AMD GPU | sì | sì | |
-| NVIDIA proprietario | no | no | solo nouveau |
-| Secure Boot | no (fase 1-5) | no (fase 1-5) | |
+| Legacy BIOS | yes | yes | |
+| UEFI 64 | no | yes | an x86 ISO does not boot on UEFI 64 without CSM |
+| UEFI 32 | yes | yes (with `BOOTIA32.EFI`) | Atom, 2006-2007 Macs |
+| NVMe | yes | yes | |
+| USB 3 | yes | yes | |
+| Wi-Fi | yes | yes | depends on the firmware |
+| Intel/AMD GPU | yes | yes | |
+| NVIDIA proprietary | no | no | nouveau only |
+| Secure Boot | no (phases 1-5) | no (phases 1-5) | |
 
-**Attenzione:** una ISO x86 (32 bit) non è avviabile su un PC UEFI 64-bit senza CSM.
-È un limite del firmware, non della distro. L'utente deve scegliere la ISO x86_64.
+**Warning:** an x86 (32-bit) ISO does not boot on a 64-bit UEFI PC without CSM. This is
+a firmware limit, not a distribution limit. The user must choose the x86_64 ISO.
 
-## 5. Test hardware minimo prima di una release
+## 5. Minimum hardware test before a release
 
-1. QEMU i386 con 512 MB RAM, disco IDE.
-2. QEMU x86_64 con 1 GB RAM, disco SATA.
-3. QEMU x86_64 con 4 GB, NVMe, UEFI (OVMF).
-4. Macchina reale Pentium 4 (o Pentium III) con 1 GB: boot, rete, `dino-pkg`.
-5. Core 2 Duo reale: Desktop, browser, audio.
-6. Portatile Atom Bay Trail: UEFI 32, Wi-Fi, sospensione (o limite documentato).
-7. PC moderno: NVMe, USB 3, Wi-Fi 6, GPU Intel/AMD.
+1. QEMU i386 with 512 MB of RAM, IDE disk.
+2. QEMU x86_64 with 1 GB of RAM, SATA disk.
+3. QEMU x86_64 with 4 GB, NVMe, UEFI (OVMF).
+4. Real Pentium 4 (or Pentium III) with 1 GB: boot, network, `dino-pkg`.
+5. Real Core 2 Duo: Desktop, browser, audio.
+6. Atom Bay Trail laptop: UEFI 32, Wi-Fi, suspend (or a documented limit).
+7. Modern PC: NVMe, USB 3, Wi-Fi 6, Intel/AMD GPU.
 
-Senza almeno i punti 4, 5 e 6 il supporto "hardware vecchio" è una dichiarazione, non un fatto.
+Without at least points 4, 5 and 6, "old hardware support" is a claim, not a fact.

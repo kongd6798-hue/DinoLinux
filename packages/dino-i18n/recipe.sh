@@ -1,6 +1,6 @@
-# Ricetta: dino-i18n.
-# Installa cataloghi, runtime shell, timezone e lo strumento dino-tz.
-# I cataloghi .sh sono compilati sul host di build con i18n/tools/build.py.
+# Recipe: dino-i18n.
+# Installs the catalogues, the shell runtime, timezones and the dino-tz tool.
+# The .sh catalogues are compiled on the build host with i18n/tools/build.py.
 pkgname=dino-i18n
 pkgver=1.0
 
@@ -11,7 +11,7 @@ package() {
         for c in python3 python; do
             command -v "$c" >/dev/null 2>&1 && { _py=$c; break; }
         done
-        [ -n "$_py" ] || { echo "serve python3 per compilare i18n" >&2; exit 1; }
+        [ -n "$_py" ] || { echo "python3 is needed to compile i18n" >&2; exit 1; }
         ( cd "$ROOT" && "$_py" i18n/tools/build.py )
     fi
 
@@ -34,7 +34,7 @@ package() {
     install -m 0644 "$ROOT/i18n/tz/regions.tsv" "$pkgdir/usr/share/dino/tz/"
     install -m 0755 "$ROOT/i18n/tz/dino-tz" "$pkgdir/usr/bin/dino-tz"
 
-    # I cataloghi originali restano leggibili: una lingua = una cartella.
+    # The original catalogues stay readable: one language = one folder.
     for dir in "$ROOT"/i18n/locales/*/; do
         _code=$(basename "$dir")
         mkdir -p "$pkgdir/usr/share/dino/i18n/locales/$_code"

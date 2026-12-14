@@ -1,8 +1,8 @@
 #!/bin/sh
-# build/iso-lite.sh <arch> - ISO del profilo Lite.
+# build/iso-lite.sh <arch> - Lite profile ISO.
 #
-# Differenza dal profilo Core: il root non e' un initramfs ma un squashfs
-# in sola lettura. L'initramfs live (build/live-initrd.sh) lo monta.
+# Difference from the Core profile: the root is not an initramfs but a
+# read-only squashfs. The live initramfs (build/live-initrd.sh) mounts it.
 set -eu
 . "$(dirname "$0")/lib/common.sh"
 
@@ -13,7 +13,7 @@ load_profile "$profile"
 
 need_cmd grub-mkrescue xorriso mksquashfs cp mkdir ln
 
-[ "$arch" = x86_64 ] || die "il profilo Lite per ora e' solo x86_64"
+[ "$arch" = x86_64 ] || die "the Lite profile is x86_64 only for now"
 
 K="$OUT/kernel/$arch"
 R="$OUT/rootfs/$arch/$profile"
@@ -21,13 +21,13 @@ SQ="$OUT/rootfs/$arch/$profile.squashfs"
 INITRD="$OUT/rootfs/$arch/live-initrd.cpio.gz"
 stage="$OUT/iso/$arch/$profile/stage"
 
-[ -d "$R" ] || die "rootfs Lite mancante: esegui make rootfs-lite"
-[ -f "$K/bzImage" ] || die "kernel mancante: esegui make kernel-x86_64"
+[ -d "$R" ] || die "Lite rootfs missing: run make rootfs-lite"
+[ -f "$K/bzImage" ] || die "kernel missing: run make kernel-x86_64"
 
-log "creo il squashfs"
+log "creating the squashfs"
 rm -f "$SQ"
 mksquashfs "$R" "$SQ" -comp gzip -noappend -no-progress -all-root >/dev/null \
-    || die "mksquashfs non riuscito"
+    || die "mksquashfs failed"
 
 if [ ! -f "$INITRD" ]; then
     sh "$ROOT/build/live-initrd.sh" "$arch"
@@ -75,7 +75,7 @@ if [ -f "$stage/boot/grub/theme/theme.txt" ]; then
 fi
 
 iso="$OUT/iso/$arch/$profile/dinolinux-$profile-$arch-$VERSION.iso"
-log "creo la ISO $arch/$profile"
+log "creating the ISO $arch/$profile"
 grub-mkrescue --compress=xz -o "$iso" "$stage" >/dev/null
 ln -sfn "$(basename "$iso")" "$OUT/iso/$arch/$profile/latest.iso"
-log "ISO Lite pronta: $iso ($(du -h "$iso" | cut -f1))"
+log "Lite ISO ready: $iso ($(du -h "$iso" | cut -f1))"

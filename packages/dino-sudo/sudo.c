@@ -1,23 +1,23 @@
-/* dino-sudo - esecuzione di comandi come un altro utente.
+/* dino-sudo - run commands as another user.
  *
- * Sostituisce sudo in un sistema senza PAM e senza libc dinamica:
- * legge /etc/passwd, /etc/group e /etc/shadow da solo, verifica la
- * password con crypt(3) e poi cambia utente.
+ * Replaces sudo on a system without PAM and without a dynamic libc:
+ * it reads /etc/passwd, /etc/group and /etc/shadow itself, checks the
+ * password with crypt(3) and then switches user.
  *
- * Regole accettate in /etc/sudoers, una per riga:
+ * Accepted rules in /etc/sudoers, one per line:
  *
- *   utente  ALL=(ALL:ALL) ALL
- *   %gruppo ALL=(ALL:ALL) ALL
+ *   user  ALL=(ALL:ALL) ALL
+ *   %group ALL=(ALL:ALL) ALL
  *
- * Uso: sudo [-u utente] [-i] [-s] [-n] [-S] [-k] comando [argomenti]
- *   -u utente  esegue come quell'utente (default: root)
- *   -i         shell di login dell'utente (come "su -")
- *   -s         shell dell'utente, senza login
- *   -n         non chiede la password; fallisce se non e' possibile
- *   -S         legge la password da stdin invece che dal terminale
- *   -k         nessun effetto: la password si chiede sempre
+ * Usage: sudo [-u user] [-i] [-s] [-n] [-S] [-k] command [arguments]
+ *   -u user    run as that user (default: root)
+ *   -i         the user's login shell (like "su -")
+ *   -s         the user's shell, without login
+ *   -n         do not ask for the password; fail if not possible
+ *   -S         read the password from stdin instead of the terminal
+ *   -k         no effect: the password is always asked
  *
- * Compilato statico: nessuna libreria esterna al rootfs.
+ * Built static: no library outside the rootfs.
  */
 #define _GNU_SOURCE
 #include <ctype.h>
@@ -52,8 +52,8 @@ static void error(const char *msg)
     fprintf(stderr, "sudo: %s\n", msg);
 }
 
-/* split - divide s sui ':' e tiene anche i campi vuoti.
- * Ritorna il numero di campi scritti in out, fino a max. */
+/* split - divide s on ':' and keep empty fields too.
+ * Returns the number of fields written to out, up to max. */
 static int split(char *s, char delim, char **out, int max)
 {
     int n = 0;
@@ -78,7 +78,7 @@ static void chomp(char *s)
     s[strcspn(s, "\r\n")] = '\0';
 }
 
-/* passwd_lookup <nome> [uid] - cerca una voce di /etc/passwd. */
+/* passwd_lookup <name> [uid] - look for an /etc/passwd entry. */
 static int passwd_lookup(const char *name, unsigned int uid, struct account *acc,
                          char *found_name, size_t name_len)
 {
@@ -114,7 +114,7 @@ static int passwd_lookup(const char *name, unsigned int uid, struct account *acc
     return found;
 }
 
-/* shadow_hash - seconda colonna di /etc/shadow per quell'utente. */
+/* shadow_hash - second column of /etc/shadow for that user. */
 static int shadow_hash(const char *user, char *out, size_t len)
 {
     FILE *f = fopen(SHADOW_FILE, "r");
@@ -139,7 +139,7 @@ static int shadow_hash(const char *user, char *out, size_t len)
     return found;
 }
 
-/* group_has_user - l'utente appartiene al gruppo (gid o elenco membri)? */
+/* group_has_user - does the user belong to the group (gid or member list)? */
 static int group_has_user(const char *group, const char *user,
                           unsigned int primary_gid)
 {
@@ -178,7 +178,7 @@ static int group_has_user(const char *group, const char *user,
     return found;
 }
 
-/* allowed - l'utente e' elencato in /etc/sudoers? */
+/* allowed - is the user listed in /etc/sudoers? */
 static int allowed(const char *user, const struct account *acc)
 {
     FILE *f = fopen(SUDOERS_FILE, "r");
@@ -186,7 +186,7 @@ static int allowed(const char *user, const struct account *acc)
     int ok = 0;
 
     if (!f) {
-        error("manca /etc/sudoers");
+        error("/etc/sudoers is missing");
         return 0;
     }
     while (fgets(line, sizeof line, f)) {
@@ -206,7 +206,7 @@ static int allowed(const char *user, const struct account *acc)
         spec[i] = '\0';
         while (*p == ' ' || *p == '\t')
             p++;
-        /* L'host deve essere ALL: i file con host specifici non valgono. */
+        /* The host must be ALL: files with a specific host do not count. */
         if (strncmp(p, "ALL", 3) != 0)
             continue;
         if (spec[0] == '%') {
@@ -222,10 +222,10 @@ static int allowed(const char *user, const struct account *acc)
     return ok;
 }
 
-/* ask_password - legge la password dal terminale senza mostrarla.
+/* ask_password - read the password from the terminal without echo.
  *
- * Niente stdio: open/read/write diretti sul terminale. TCSANOW non
- * svuota la coda di input, quindi una password gia' scritta non si perde.
+ * No stdio: direct open/read/write on the terminal. TCSANOW does not
+ * flush the input queue, so a password already typed is not lost.
  */
 static int ask_password(const char *user, char *buf, size_t len)
 {
@@ -237,13 +237,13 @@ static int ask_password(const char *user, char *buf, size_t len)
     size_t got = 0;
 
     if (fd < 0) {
-        error("nessun terminale per chiedere la password");
+        error("no terminal to ask for the password");
         return 0;
     }
 
     snprintf(prompt, sizeof prompt, "password for %s: ", user);
     if (write(fd, prompt, strlen(prompt)) < 0)
-        error("avviso: prompt non scritto");
+        error("warning: prompt not written");
 
     echo_off = tcgetattr(fd, &saved) == 0;
     if (echo_off) {
@@ -267,7 +267,7 @@ static int ask_password(const char *user, char *buf, size_t len)
     if (echo_off)
         tcsetattr(fd, TCSANOW, &saved);
     if (write(fd, "\n", 1) < 0)
-        error("avviso: a capo non scritto");
+        error("warning: newline not written");
     close(fd);
     return got > 0;
 }
@@ -278,11 +278,11 @@ static int password_ok(const char *user, const char *password)
     char *calc;
 
     if (!shadow_hash(user, hash, sizeof hash)) {
-        error("utente senza voce in /etc/shadow");
+        error("user has no entry in /etc/shadow");
         return 0;
     }
     if (hash[0] == '\0' || hash[0] == '!' || hash[0] == '*') {
-        error("account senza password o bloccato");
+        error("account without a password or locked");
         return 0;
     }
     calc = crypt(password, hash);
@@ -292,7 +292,7 @@ static int password_ok(const char *user, const char *password)
 static void usage(void)
 {
     fprintf(stderr,
-            "uso: sudo [-u utente] [-i] [-s] [-n] [-S] comando [argomenti]\n");
+            "usage: sudo [-u user] [-i] [-s] [-n] [-S] command [arguments]\n");
 }
 
 int main(int argc, char **argv)
@@ -314,7 +314,7 @@ int main(int argc, char **argv)
     if (getuid() != 0) {
         if (!passwd_lookup(NULL, getuid(), &invoker_acc, invoker,
                            sizeof invoker)) {
-            error("utente corrente non trovato in /etc/passwd");
+            error("current user not found in /etc/passwd");
             return 1;
         }
     }
@@ -349,7 +349,7 @@ int main(int argc, char **argv)
                 } else if (i + 1 < argc) {
                     target = argv[++i];
                 } else {
-                    error("-u senza utente");
+                    error("-u without a user");
                     return 1;
                 }
                 takes_arg = 1;
@@ -358,7 +358,7 @@ int main(int argc, char **argv)
                 usage();
                 return 0;
             default:
-                error("opzione non supportata");
+                error("unsupported option");
                 usage();
                 return 1;
             }
@@ -375,22 +375,22 @@ int main(int argc, char **argv)
     }
 
     if (!passwd_lookup(target, 0, &target_acc, NULL, 0)) {
-        error("utente sconosciuto");
+        error("unknown user");
         return 1;
     }
 
     if (getuid() != 0) {
         if (!allowed(invoker, &invoker_acc)) {
-            error("l'utente non puo' usare sudo");
+            error("the user may not use sudo");
             return 1;
         }
         if (no_prompt) {
-            error("serve la password");
+            error("the password is required");
             return 1;
         }
         if (from_stdin) {
             if (!fgets(password, sizeof password, stdin)) {
-                error("password assente su stdin");
+                error("no password on stdin");
                 return 1;
             }
             chomp(password);
@@ -398,9 +398,9 @@ int main(int argc, char **argv)
             return 1;
         }
         if (!password_ok(invoker, password)) {
-            /* Ritardo: rallenta i tentativi a ripetizione. */
+            /* Delay: slows down repeated attempts. */
             sleep(1);
-            error("password errata");
+            error("wrong password");
             return 1;
         }
         memset(password, 0, sizeof password);
@@ -408,13 +408,13 @@ int main(int argc, char **argv)
 
     umask(022);
     if (setgroups(0, NULL) != 0)
-        error("avviso: setgroups non riuscito");
+        error("warning: setgroups failed");
     if (setgid(target_acc.gid) != 0) {
-        error("setgid non riuscito");
+        error("setgid failed");
         return 1;
     }
     if (setuid(target_acc.uid) != 0) {
-        error("setuid non riuscito");
+        error("setuid failed");
         return 1;
     }
 
@@ -446,7 +446,7 @@ int main(int argc, char **argv)
 
         base = base ? base + 1 : shell;
         if (target_acc.home[0] && chdir(target_acc.home) != 0)
-            error("avviso: home non accessibile");
+            error("warning: home not accessible");
         if (login_shell)
             snprintf(shell_argv0, sizeof shell_argv0, "-%s", base);
         else
@@ -454,11 +454,11 @@ int main(int argc, char **argv)
         cmd_argv[0] = shell_argv0;
         cmd_argv[1] = NULL;
         execv(shell, cmd_argv);
-        error("shell non eseguibile");
+        error("shell not executable");
         return 1;
     }
 
     execvp(command, &argv[i]);
-    error("comando non eseguibile");
+    error("command not executable");
     return 1;
 }

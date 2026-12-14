@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Project status and test evidence
+    url: https://github.com/kongd6798-hue/DinoLinux/blob/main/docs/00-project-status.md
+    about: Read this before reporting anything. It lists what is implemented and tested.
+  - name: Security problem
+    url: https://github.com/kongd6798-hue/DinoLinux/blob/main/SECURITY.md
+    about: Do not open a public issue for a vulnerability. Follow the security policy.

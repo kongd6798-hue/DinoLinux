@@ -1,5 +1,5 @@
-/* DinoLinux - tema GTK 4.
-   Solo colori e forme essenziali: libadwaita gestisce il resto. */
+/* DinoLinux - GTK 4 theme.
+   Essential colours and shapes only: libadwaita handles the rest. */
 
 @define-color window_bg_color #161b22;
 @define-color window_fg_color #d7dce4;

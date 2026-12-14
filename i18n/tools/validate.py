@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""QA del catalogo di traduzione di DinoLinux.
+"""QA for the DinoLinux translation catalogue.
 
-Controlla, per ogni lingua in i18n/locales/:
-  - chiavi mancanti rispetto a en_US
-  - chiavi in piu'
-  - valori vuoti o solo spazi
-  - placeholder diversi da en_US ({nome})
-  - stringhe duplicate dentro la stessa lingua
-  - chiavi duplicate nel file JSON
-  - _meta incompleto
-  - file dei mockup con testo non collegato al catalogo
+Checks, for every language in i18n/locales/:
+  - keys missing compared with en_US
+  - extra keys
+  - empty values or whitespace only
+  - placeholders different from en_US ({name})
+  - duplicate strings inside the same language
+  - duplicate keys in the JSON file
+  - incomplete _meta
+  - mockup files with text not linked to the catalogue
 
-Uso:
-  python i18n/tools/validate.py            # controlli
-  python i18n/tools/validate.py --strict   # i duplicati diventano errori
-Esce con 1 se trova errori.
+Usage:
+  python i18n/tools/validate.py            # checks
+  python i18n/tools/validate.py --strict   # duplicates become errors
+Exits with 1 when it finds errors.
 """
 
 from __future__ import annotations
@@ -55,10 +55,10 @@ def flat(data: dict) -> dict[str, str]:
         if group == "_meta":
             continue
         if not isinstance(messages, dict):
-            raise ValueError(f"gruppo non valido: {group}")
+            raise ValueError(f"invalid group: {group}")
         for key, value in messages.items():
             if not isinstance(value, str):
-                raise ValueError(f"valore non stringa: {group}.{key}")
+                raise ValueError(f"non-string value: {group}.{key}")
             out[f"{group}.{key}"] = value
     return out
 
@@ -72,39 +72,39 @@ def check_locale(code: str, data: dict, source: dict) -> list[str]:
     meta = data.get("_meta", {})
     for field in META_FIELDS:
         if field not in meta:
-            errors.append(f"manca _meta.{field}")
+            errors.append(f"missing _meta.{field}")
     if meta.get("locale") != code:
-        errors.append(f"_meta.locale deve essere {code}, e' {meta.get('locale')!r}")
+        errors.append(f"_meta.locale must be {code}, is {meta.get('locale')!r}")
     if meta.get("dir") not in ("ltr", "rtl"):
-        errors.append(f"_meta.dir non valido: {meta.get('dir')!r}")
+        errors.append(f"invalid _meta.dir: {meta.get('dir')!r}")
     if meta.get("fallback") != SOURCE:
-        errors.append(f"_meta.fallback deve essere {SOURCE}")
+        errors.append(f"_meta.fallback must be {SOURCE}")
 
     keys = flat(data)
     for key in sorted(source):
         if key not in keys:
-            errors.append(f"chiave mancante: {key}")
+            errors.append(f"missing key: {key}")
     for key in sorted(keys):
         if key not in source:
-            errors.append(f"chiave in piu': {key}")
+            errors.append(f"extra key: {key}")
     for key, value in keys.items():
         if not value.strip():
-            errors.append(f"valore vuoto: {key}")
+            errors.append(f"empty value: {key}")
         if key in source:
             want, got = placeholders(source[key]), placeholders(value)
             if want != got:
                 errors.append(
-                    f"placeholder errati in {key}: attesi {sorted(want)}, trovati {sorted(got)}"
+                    f"wrong placeholders in {key}: expected {sorted(want)}, found {sorted(got)}"
                 )
         if "\ufffd" in value:
-            errors.append(f"carattere non valido in {key}")
+            errors.append(f"invalid character in {key}")
 
     seen = {}
     for key, value in keys.items():
         if not value.strip():
             continue
         if value in seen:
-            errors.append(f"stringa duplicata: {seen[value]} e {key} = {value!r}")
+            errors.append(f"duplicate string: {seen[value]} and {key} = {value!r}")
         else:
             seen[value] = key
     return errors
@@ -117,12 +117,12 @@ def check_mockups() -> list[str]:
         text = page.read_text(encoding="utf-8")
         rel = page.relative_to(ROOT)
         if 'lang="it"' in text or "lang='it'" in text:
-            errors.append(f"{rel}: lang=\"it\" fisso")
-        # Pagine di documentazione, non schermate di sistema.
+            errors.append(f"{rel}: hard-coded lang=\"it\"")
+        # Documentation pages, not system screens.
         if page.name == "preview.html" or {"wallpaper", "compare"} <= set(rel.parts):
             continue
         if "i18n.js" not in text:
-            errors.append(f"{rel}: manca branding/web/i18n.js")
+            errors.append(f"{rel}: branding/web/i18n.js is missing")
     return errors
 
 
@@ -131,35 +131,35 @@ def main() -> int:
     source = flat(load(LOCALES / SOURCE / "messages.json"))
     problems = 0
     locales = sorted(p.name for p in LOCALES.iterdir() if p.is_dir())
-    print(f"catalogo: {len(source)} chiavi, {len(locales)} lingue")
+    print(f"catalogue: {len(source)} keys, {len(locales)} languages")
     for code in locales:
         path = LOCALES / code / "messages.json"
         if not path.is_file():
-            print(f"[errore] {code}: messages.json mancante")
+            print(f"[error] {code}: messages.json missing")
             problems += 1
             continue
         try:
             data = load(path)
             errors = check_locale(code, data, source)
         except (DuplicateKey, ValueError, json.JSONDecodeError) as exc:
-            print(f"[errore] {code}: {exc}")
+            print(f"[error] {code}: {exc}")
             problems += 1
             continue
-        blocked = [e for e in errors if strict or not e.startswith("stringa duplicata")]
+        blocked = [e for e in errors if strict or not e.startswith("duplicate string")]
         if blocked:
             problems += len(blocked)
             for err in blocked:
-                print(f"[errore] {code}: {err}")
+                print(f"[error] {code}: {err}")
         else:
             notes = len(errors)
-            print(f"[ok] {code}" + (f" ({notes} duplicati)" if notes else ""))
+            print(f"[ok] {code}" + (f" ({notes} duplicates)" if notes else ""))
     for err in check_mockups():
-        print(f"[errore] mockup: {err}")
+        print(f"[error] mockup: {err}")
         problems += 1
     if problems:
-        print(f"\n{problems} problemi trovati.")
+        print(f"\n{problems} problems found.")
         return 1
-    print("\nnessun problema.")
+    print("\nno problems.")
     return 0
 
 

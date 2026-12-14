@@ -1,8 +1,8 @@
-/* DinoLinux - tema GTK 3.
-   Non e' un tema da zero: sovrascrive i colori di Adwaita.
-   Costo: un file CSS, nessuna immagine, nessuna libreria in piu'.
-   Palette: ink/basalt per le superfici, ambra per il focus,
-   teal per i dettagli, bone/test per il testo. */
+/* DinoLinux - GTK 3 theme.
+   Not a theme from scratch: it overrides the Adwaita colours.
+   Cost: one CSS file, no images, no extra library.
+   Palette: ink/basalt for surfaces, amber for focus,
+   teal for details, bone/text for the text. */
 
 @import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained.css");
 
@@ -50,8 +50,8 @@ headerbar .title,
   color: #f4f1ea;
 }
 
-/* Pulsanti: superficie piena, bordo sottile, raggio leggero.
-   Hover e focus si vedono subito, senza animazioni. */
+/* Buttons: solid surface, thin border, light radius.
+   Hover and focus are visible at once, without animation. */
 button {
   background-image: none;
   background-color: #232b36;

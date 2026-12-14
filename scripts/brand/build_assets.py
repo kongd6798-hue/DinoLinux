@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Genera i file SVG dell'identita' visiva DinoLinux.
+"""Generate the SVG files of the DinoLinux visual identity.
 
-Il wordmark e' convertito in tracciati (path) con Inter SemiBold: gli SVG
-finali non dipendono da font installati.
+The wordmark is converted to outlines (paths) with Inter SemiBold: the final
+SVGs do not depend on installed fonts.
 
-Uso:  python scripts/brand/build_assets.py
-Serve: fontTools (pip install fonttools). Il font Inter si scarica in
-scripts/brand/.cache/ alla prima esecuzione.
+Usage:  python scripts/brand/build_assets.py
+Needs: fontTools (pip install fonttools). The Inter font is downloaded into
+scripts/brand/.cache/ on the first run.
 """
 from __future__ import annotations
 
@@ -34,8 +34,8 @@ BONE = "#F4F1EA"
 AMBER = "#E8A33D"
 TEAL = "#2F6E6E"
 
-# --- Il marchio: un'impronta di dinosauro con un nodo digitale. -------------
-# Tre dita, un cuscinetto, un quadrato ruotato sopra il dito centrale.
+# --- The mark: a dinosaur footprint with a digital knot. -------------------
+# Three toes, a pad, a rotated square above the middle toe.
 MARK_TOES = [
     "M32 33.5V10",
     "M25.5 33.5 17.5 17",
@@ -65,10 +65,10 @@ def mark(color: str, accent: str, width: float = 7.0, node: bool = True) -> str:
 
 
 def load_wordmark(text: str = "DinoLinux", weight: int = 620) -> tuple[str, float, float]:
-    """Ritorna (path, larghezza, altezza) con maiuscola normalizzata a 1000."""
+    """Return (path, width, height) with the cap height normalised to 1000."""
     if not FONT_FILE.exists():
         CACHE.mkdir(parents=True, exist_ok=True)
-        print(f"scarico {FONT_URL}")
+        print(f"downloading {FONT_URL}")
         urllib.request.urlretrieve(FONT_URL, FONT_FILE)
 
     font = TTFont(FONT_FILE)
@@ -87,7 +87,7 @@ def load_wordmark(text: str = "DinoLinux", weight: int = 620) -> tuple[str, floa
         name = cmap[ord(ch)]
         glyph = glyphset[name]
         advance = glyph.width
-        # y del font verso l'alto: lo SVG cresce verso il basso.
+        # font y grows upward: SVG grows downward.
         tpen = TransformPen(pen, (scale, 0, 0, -scale, total * scale, 0))
         glyph.draw(tpen)
         total += advance + tracking
@@ -104,7 +104,7 @@ def load_wordmark(text: str = "DinoLinux", weight: int = 620) -> tuple[str, floa
     x0, y0, x1, y1 = bounds.bounds
     width = x1 - x0
     height = y1 - y0
-    # Sposto il tracciato in modo che il bordo sinistro sia a 0.
+    # Shift the outline so the left edge is at 0.
     shifted = SVGPathPen(glyphset)
     total = 0.0
     for ch in text:
@@ -121,14 +121,14 @@ def load_wordmark(text: str = "DinoLinux", weight: int = 620) -> tuple[str, floa
 def write(path: pathlib.Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
-    print(f"scritto {path.relative_to(ROOT)}")
+    print(f"wrote {path.relative_to(ROOT)}")
 
 
 def main() -> None:
     d, w, h = load_wordmark()
-    print(f"wordmark: {w:.0f} x {h:.0f} (unita' con maiuscola 1000)")
+    print(f"wordmark: {w:.0f} x {h:.0f} (units with cap height 1000)")
 
-    # --- Logo orizzontale: marchio + wordmark --------------------------------
+    # --- Horizontal logo: mark + wordmark ------------------------------------
     gap = 18
     cap = 42.0
     baseline = 53.5
@@ -141,7 +141,7 @@ def main() -> None:
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" '
             f'width="{total_w:.0f}" height="64" role="img" '
             f'aria-label="DinoLinux">\n'
-            f"  <!-- Marchio: impronta fossile con nodo digitale. -->\n"
+            f"  <!-- Mark: fossil footprint with a digital knot. -->\n"
             f"  <g>{mark(mark_fg, AMBER)}</g>\n"
             f"  <g transform=\"translate({64 + gap} {baseline}) scale({cap / 1000:.6f})\">\n"
             f'    <path d="{d}" fill="{text_fg}"/>\n'
@@ -151,7 +151,7 @@ def main() -> None:
     write(BRAND / "logo" / "dinolinux-logo.svg", lockup(INK, INK))
     write(BRAND / "logo" / "dinolinux-logo-dark.svg", lockup(BONE, BONE))
 
-    # Monocromatico: un solo colore, ereditato da currentColor.
+    # Monochrome: one colour, inherited from currentColor.
     mono = (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" '
         f'width="{total_w:.0f}" height="64" role="img" '
@@ -163,7 +163,7 @@ def main() -> None:
     )
     write(BRAND / "logo" / "dinolinux-logo-mono.svg", mono)
 
-    # --- Marchio compatto ----------------------------------------------------
+    # --- Compact mark --------------------------------------------------------
     write(
         BRAND / "logo" / "dinolinux-mark.svg",
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" '
@@ -183,7 +183,7 @@ def main() -> None:
         f"  {mark(BONE, AMBER)}\n</svg>\n",
     )
 
-    # --- Icona applicazione (squircle) --------------------------------------
+    # --- Application icon (squircle) ----------------------------------------
     icon = (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" '
         'width="512" height="512" role="img" aria-label="DinoLinux">\n'
@@ -201,7 +201,7 @@ def main() -> None:
     )
     write(BRAND / "logo" / "dinolinux-icon.svg", icon)
 
-    # --- Favicon: marchio semplificato, leggibile a 16 px -------------------
+    # --- Favicon: simplified mark, readable at 16 px ------------------------
     fav = (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" '
         'width="32" height="32">\n'
@@ -212,35 +212,35 @@ def main() -> None:
     )
     write(BRAND / "logo" / "favicon.svg", fav)
 
-    # --- Wallpaper: dinosauro geometrico ------------------------------------
-    # Un Parasaurolophus a basso poligono sul lato destro: e' la firma del
-    # sistema. Silhouette riconoscibile, colori della palette, nessun dettaglio
-    # infantile. Logo, marchio, palette, slogan e tipografia restano invariati.
+    # --- Wallpaper: geometric dinosaur -------------------------------------
+    # A low-poly Parasaurolophus on the right side: it is the signature of the
+    # system. A recognisable silhouette, palette colours, no childish detail.
+    # Logo, mark, palette, slogan and typography stay unchanged.
     AMBER_DEEP = "#C97F22"
     strata = [
         "M-80 812C260 742 520 878 880 828S1560 700 2000 764",
         "M-80 878C300 800 560 936 920 884S1580 760 2000 824",
         "M-80 944C340 860 600 994 960 940S1600 820 2000 884",
     ]
-    # Corpo, collo, testa, cresta e zampe: poligoni uniti dallo stesso colore.
+    # Body, neck, head, crest and legs: polygons joined by the same colour.
     dino_shapes = [
-        # zampe: prima del tronco, che ne copre l'attacco
+        # legs: before the trunk, which covers their joint
         "M320 398 L362 402 L356 442 L368 488 L332 492 L324 446 L314 420 Z",
         "M534 404 L576 408 L582 456 L596 500 L558 504 L548 450 L538 424 Z",
-        # coda lunga
+        # long tail
         "M610 320 L680 336 L760 354 L795 362 L795 382 L700 380 L640 368 "
         "L610 358 Z",
-        # tronco
+        # trunk
         "M300 310 L380 284 L480 282 L560 300 L610 320 L600 390 L470 410 "
         "L370 400 L310 368 Z",
-        # collo largo e curvo
+        # wide, curved neck
         "M318 312 L288 288 L250 230 L222 186 L188 168 L168 190 L200 232 "
         "L238 290 L276 342 L310 368 Z",
-        # testa con muso arrotondato, senza cresta
+        # head with a rounded snout, without a crest
         "M188 168 L166 160 L140 166 L128 180 L136 194 L158 198 L182 192 "
         "L196 180 Z",
     ]
-    # Bordi: dorso, coda, collo, cresta, ventre, zampe. Stile wireframe.
+    # Edges: back, tail, neck, crest, belly, legs. Wireframe style.
     dino_edges = [
         "M300 310 L380 284 L480 282 L560 300",
         "M610 320 L680 336 L760 354 L795 362",
@@ -251,7 +251,7 @@ def main() -> None:
         "M320 398 L314 422 L324 446 L332 492",
         "M540 408 L548 450 L558 504",
     ]
-    # Facce interne: pochi segmenti, per il look low poly e fossile.
+    # Inner facets: few segments, for the low-poly and fossil look.
     dino_facets = [
         "M300 310 L470 410",
         "M480 282 L470 410",
@@ -353,7 +353,7 @@ def main() -> None:
     )
     write(BRAND / "wallpaper" / "dinolinux-light.svg", light)
 
-    # --- Splash di avvio -----------------------------------------------------
+    # --- Boot splash ---------------------------------------------------------
     splash = (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" '
         'width="1920" height="1080">\n'
@@ -370,7 +370,7 @@ def main() -> None:
     )
     write(BRAND / "boot" / "splash" / "splash.svg", splash)
 
-    # --- Icona per il tema GRUB (marchio su fondo scuro, senza testo) --------
+    # --- Icon for the GRUB theme (mark on dark, no text) ---------------------
     grub_logo = (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" '
         'width="256" height="256">\n'

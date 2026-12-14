@@ -1,9 +1,9 @@
-# Ricetta: dino-sudo.
-# Binario statico /usr/bin/sudo: esegue comandi come un altro utente dopo
-# aver verificato la password in /etc/shadow. Niente PAM, niente librerie
-# dinamiche: il rootfs di fase 1 non le ha.
+# Recipe: dino-sudo.
+# Static /usr/bin/sudo binary: runs commands as another user after checking
+# the password in /etc/shadow. No PAM, no dynamic libraries: the phase 1
+# rootfs does not have them.
 #
-# /etc/sudoers arriva dall'overlay (gruppi wheel e sudo).
+# /etc/sudoers comes from the overlay (wheel and sudo groups).
 pkgname=dino-sudo
 pkgver=1.0
 
@@ -14,6 +14,6 @@ build() {
 
 package() {
     install -d "$pkgdir/usr/bin"
-    # 4755: solo sudo ha il bit setuid.
+    # 4755: only sudo has the setuid bit.
     install -m 4755 sudo "$pkgdir/usr/bin/sudo"
 }

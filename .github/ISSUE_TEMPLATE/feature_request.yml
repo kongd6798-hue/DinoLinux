@@ -1,0 +1,63 @@
+name: Feature request
+description: Suggest a change in behaviour, documentation or build.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read `docs/09-roadmap.md` before you open this request. The project is
+        built phase by phase, and a feature from a later phase is usually too
+        early. Read `docs/00-project-status.md` to see what already exists.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is hard or impossible today? Who has this problem?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: Describe the behaviour you expect, in one or two paragraphs.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+    validations:
+      required: false
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Core system
+        - Lite desktop
+        - Desktop profile
+        - Package manager
+        - Installer
+        - Build system
+        - Documentation
+        - i18n
+        - Branding
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: cost
+    attributes:
+      label: Effect on the goals
+      description: |
+        DinoLinux keeps RAM and process counts low and supports hardware from
+        2005. Say how the proposal affects RAM, boot time, ISO size or new
+        dependencies.
+    validations:
+      required: false

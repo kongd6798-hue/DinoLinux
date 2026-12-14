@@ -1,6 +1,6 @@
-/* DinoLinux - pagina di anteprima del brand.
-   Mostra logo, palette, icone, sfondi, avvio e mockup in un solo posto.
-   Richiede ../web/brand.css? No: carica web/brand.css e palette/palette.css. */
+/* DinoLinux - brand preview page.
+   Shows logo, palette, icons, wallpapers, boot screen and mockups in one place.
+   Loads web/brand.css and palette/palette.css. */
 
 .pv-wrap {
   max-width: 1180px;
@@ -44,7 +44,7 @@
 }
 .pv-chip.dim { color: var(--muted); border-color: var(--line); }
 
-/* Selettore della lingua di anteprima: cambia tutti i mockup. */
+/* Preview language selector: changes every mockup. */
 .pv-lang { display: flex; flex-direction: column; gap: 5px; min-width: 190px; }
 .pv-lang span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
 .pv-lang select {
@@ -126,7 +126,7 @@
 .pv-row.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pv-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
-/* Pannello chiaro: mostra il logo sul fondo bone */
+/* Light panel: shows the logo on the bone background */
 .pv-light {
   background: var(--bone);
   border-color: #d8d2c5;
@@ -274,7 +274,7 @@
 }
 .pv-note code { color: var(--amber); }
 
-/* Lingue native: il testo non si traduce, e' il nome della lingua. */
+/* Native languages: the text is not translated, it is the language name. */
 .pv-langs {
   display: flex;
   flex-wrap: wrap;

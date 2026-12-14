@@ -1,6 +1,6 @@
-# DinoLinux - tema GRUB 2.
-# Installato in /boot/grub/theme/ sulla ISO.
-# Nessun font esterno: usa il font unicode di GRUB.
+# DinoLinux - GRUB 2 theme.
+# Installed in /boot/grub/theme/ on the ISO.
+# No external font: it uses the GRUB unicode font.
 
 desktop-image: "background.png"
 desktop-color: "#161B22"
@@ -24,7 +24,7 @@ title-color: "#F4F1EA"
     top = 25%
     width = 45%
     height = 24
-    text = "Evolvi."
+    text = "Evolve."
     font = "Unifont Regular 16"
     color = "#98A2B0"
     align = "left"
@@ -63,7 +63,7 @@ title-color: "#F4F1EA"
     top = 88%
     width = 46%
     height = 24
-    text = "Premi Invio per avviare subito."
+    text = "Press Enter to boot now."
     font = "Unifont Regular 16"
     color = "#6E7885"
     align = "left"

@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""DinoLinux - test di rete automatico in QEMU.
+"""DinoLinux - automatic network test in QEMU.
 
-Avvia la ISO con una scheda di rete in modalita' utente di QEMU (DHCP e DNS
-li fornisce QEMU stesso), entra come root e controlla:
+Boots the ISO with a network card in QEMU user mode (QEMU itself provides
+DHCP and DNS), logs in as root and checks:
 
-    loopback, hostname, indirizzo DHCP, rotta di default, DNS,
-    ping verso il gateway, ping verso 1.1.1.1, risoluzione e ping github.com.
+    loopback, hostname, DHCP address, default route, DNS,
+    ping to the gateway, ping to 1.1.1.1, lookup and ping of github.com.
 
     python3 scripts/qemu-net-test.py --iso out/iso/x86_64/core/latest.iso
     python3 scripts/qemu-net-test.py --iso ... --nic e1000
     python3 scripts/qemu-net-test.py --iso ... --nic virtio --log out/test-net-virtio.log
 
-Il test usa la rete reale dell'host solo per github.com e 1.1.1.1.
-Codici di uscita: 0 = PASS, 1 = almeno un controllo fallito, 2 = config.
+The test uses the real host network only for github.com and 1.1.1.1.
+Exit codes: 0 = PASS, 1 = at least one failed check, 2 = config error.
 """
 
 import argparse
@@ -97,7 +97,7 @@ class NetTest:
         return self.read_until(SHELL_PROMPT, timeout)
 
     def wait_cmd(self, command, needle, timeout):
-        """Ripete il comando finche' l'ago non compare (DHCP lento)."""
+        """Repeat the command until the needle appears (slow DHCP)."""
         deadline = time.time() + timeout
         text = ""
         while time.time() < deadline:
@@ -110,14 +110,14 @@ class NetTest:
     # -- controlli ------------------------------------------------------
     def login(self):
         if self.read_until("login:", self.args.timeout) is None:
-            self.fail("login prompt", "assente entro %ds" % self.args.timeout)
+            self.fail("login prompt", "missing within %ds" % self.args.timeout)
             return False
         self.ok("login prompt")
         self.send("root\n")
         if self.read_until("assword:", 20) is not None:
             self.send(self.args.password + "\n")
         if self.read_until(SHELL_PROMPT, 20) is None:
-            self.fail("shell", "nessun prompt dopo il login")
+            self.fail("shell", "no prompt after login")
             return False
         self.ok("shell")
         return True
@@ -178,7 +178,7 @@ class NetTest:
         if text and "power down" in text.lower():
             self.ok("poweroff")
         elif self.proc.poll() is not None:
-            self.ok("poweroff", "QEMU terminato")
+            self.ok("poweroff", "QEMU exited")
         else:
             self.fail("poweroff")
             self.stop()
@@ -210,10 +210,10 @@ def main():
     args = ap.parse_args()
 
     if not os.path.isfile(args.iso):
-        print("test: ISO inesistente: %s" % args.iso, file=sys.stderr)
+        print("test: ISO does not exist: %s" % args.iso, file=sys.stderr)
         return 2
     if not os.access("/dev/kvm", os.R_OK):
-        print("test: serve /dev/kvm per il test di rete", file=sys.stderr)
+        print("test: /dev/kvm is needed for the network test", file=sys.stderr)
         return 2
 
     test = NetTest(args)
@@ -222,7 +222,7 @@ def main():
     finally:
         test.save_log()
     print("")
-    print("risultato: %s" % ("PASS" if rc == 0 else "FAIL"))
+    print("result: %s" % ("PASS" if rc == 0 else "FAIL"))
     return rc
 
 
