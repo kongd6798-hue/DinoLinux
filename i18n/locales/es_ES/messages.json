@@ -111,6 +111,30 @@
     "packages_title": "Gestor de paquetes",
     "welcome_body": "Lee la guía, configura la red y mantén el sistema actualizado."
   },
+  "menu": {
+    "applications": "Todas las aplicaciones",
+    "recent": "Archivos recientes",
+    "no_results": "Sin resultados",
+    "power": "Opciones de apagado",
+    "not_available": "No disponible en esta versión.",
+    "new_window": "Nueva ventana",
+    "close_all": "Cerrar todo",
+    "open_home": "Abrir inicio",
+    "open_desktop": "Abrir el escritorio",
+    "close_window": "Cerrar ventana",
+    "connected": "Conectado",
+    "no_network": "Sin red",
+    "volume": "Volumen"
+,
+    "appearance": "Apariencia",
+    "dark": "Oscuro",
+    "light": "Claro",
+    "system_info": "Sistema"
+,
+    "new_folder": "Nueva carpeta",
+    "trash": "Mover a la papelera",
+    "open": "Abrir"
+  },
   "mockup": {
     "hw_processor": "Procesador",
     "hw_memory": "Memoria",

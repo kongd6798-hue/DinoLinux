@@ -111,6 +111,30 @@
     "packages_title": "Správce balíčků",
     "welcome_body": "Přečtěte si příručku, nastavte síť a udržujte systém aktuální."
   },
+  "menu": {
+    "applications": "Všechny aplikace",
+    "recent": "Nedávné soubory",
+    "no_results": "Žádné výsledky",
+    "power": "Možnosti napájení",
+    "not_available": "V této verzi není k dispozici.",
+    "new_window": "Nové okno",
+    "close_all": "Zavřít vše",
+    "open_home": "Otevřít domov",
+    "open_desktop": "Otevřít plochu",
+    "close_window": "Zavřít okno",
+    "connected": "Připojeno",
+    "no_network": "Bez sítě",
+    "volume": "Hlasitost"
+,
+    "appearance": "Vzhled",
+    "dark": "Tmavý",
+    "light": "Světlý",
+    "system_info": "Systém"
+,
+    "new_folder": "Nová složka",
+    "trash": "Přesunout do koše",
+    "open": "Otevřít"
+  },
   "mockup": {
     "hw_processor": "Procesor",
     "hw_memory": "Paměť",

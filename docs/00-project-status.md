@@ -3,7 +3,7 @@
 This page is the single place where the project says what is done, what is tested and
 what is only planned. If another document disagrees with this one, this page wins.
 
-Last updated: 2026-12-14.
+Last updated: 2026-12-15.
 
 ## 1. How to read the labels
 
@@ -25,6 +25,7 @@ because it compiled.
 | Lite desktop | Yes | Yes | QEMU BIOS | No |
 | Lite login screen (`dino-greeter`) | Yes | Yes | QEMU BIOS: login, wrong password, logout, light theme, Italian | No |
 | Lite UI refresh | Yes | Yes | QEMU, screenshots, RAM | No |
+| Lite desktop shell (`dino-shell`) | Yes | Yes | QEMU: dock, panel, desktop icons, menu, search, context menu, settings, drag (code), RAM 95 MB | No |
 | x86 32-bit kernel and Core | Yes | Yes | QEMU BIOS | No |
 | x86 32-bit Lite | Yes | No | No | No |
 | Desktop profile (Xfce) | Yes | No | No | No |
@@ -47,7 +48,7 @@ what it checks and the result of the last run.
 | `make test-net` | DHCP, DNS, ping with virtio-net | PASS |
 | `make test-net-e1000` | The same network checks with Intel e1000 | PASS |
 | `make test-security` | Users, login, sudo/doas, password rules, permissions | PASS |
-| `make test-lite` | Login screen, wrong password, desktop, logout, light theme, Italian, apps, screenshots | PASS |
+| `make test-lite` | Login screen, wrong password, dino-shell dock/panel/desktop, menu and search, context menu, terminal, file manager, settings window, light wallpaper, logout, light theme, Italian, network, reboot, poweroff, screenshots | PASS |
 
 The Lite test also checks that a light background is applied. Its first version
 reported a false failure because the PPM screen dump was 16-bit; the parser was fixed,
@@ -62,9 +63,13 @@ ISO size and the same 1 GB of RAM.
 |---|---|---|---|---|---|
 | Before the UI refresh | 74 MB | 72 | 100076 kB | 15024 kB | 11624 kB |
 | After the UI refresh | 74 MB | 73 | 100628 kB | 15108 kB | 11636 kB |
+| Desktop shell 3E (pcmanfm desktop) | 153 MB | not measured | 119012 kB | 39880 kB (dino-greeter) | 11388 kB |
+| Desktop shell 3E (`dino-shell` desktop) | 95 MB | not re-measured | 102888 kB | 15052 kB (dino-greeter) | 11556 kB |
 
-Conclusion: the UI refresh did not raise RAM use in a measurable way. One extra
-process appeared between the runs; the cause was not identified.
+The 3E runs replace `pcmanfm --desktop` (87 MB of RSS) with `dino-shell` (20 MB).
+The greeter now frees its pictures and closes its X connection when the session
+starts. The total went from 153 MB to 95 MB, inside the 130 MB budget. The process
+count was not re-measured in the 3E runs; the last number is 73 against a target of 55.
 
 ### Screenshots
 
@@ -77,11 +82,17 @@ Real QEMU screen dumps, stored in `docs/images/`:
 | `login-light.png` | Login, light theme, after the sun button |
 | `login-it.png` | Login in Italian (`Bentornato`, `Nome utente`, `Accedi`) |
 | `login-logout.png` | Login again after a logout from IceWM |
-| `lite-desktop.png` | Desktop with the dark taskbar and the amber start button |
-| `lite-menu.png` | Application menu with internal IceWM icons |
+| `lite-desktop.png` | Desktop: wallpaper, Home icon, vertical dock, bottom panel with workspaces, clock and status glyphs |
+| `lite-menu.png` | Shell menu: search box, applications, recent files, settings, updates, power |
+| `lite-menu-search.png` | Menu search: typing `term` lists UXTerm and XTerm |
+| `lite-desktop-menu.png` | Right-click context menu on the desktop (new folder, open home, dark, light) |
+| `lite-desktop-light.png` | Light wallpaper applied to the desktop from `dino-wallpaper light` |
+| `lite-terminal.png` | Terminal with the Dino colours and the `dino@dinolinux` prompt |
 | `lite-file-manager.png` | File manager with centred title and amber window buttons |
-| `lite-editor.png` | Text editor with the dark GTK theme |
-| `ram-before.png`, `ram-after.png` | RAM readings used in the table above |
+| `lite-settings.png` | Settings window: version, kernel, shell line, dark/light swatches |
+| `lite-network.png` | Terminal with real network output: address, route, DNS, ping |
+| `lite-editor.png` | Text editor with the dark GTK theme (earlier UI run) |
+| `ram-before.png`, `ram-after.png` | RAM readings of the earlier UI refresh |
 
 ### What is not proven
 

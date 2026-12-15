@@ -111,6 +111,30 @@
     "packages_title": "Package manager",
     "welcome_body": "Read the guide, set up the network, and keep the system updated."
   },
+  "menu": {
+    "applications": "All applications",
+    "recent": "Recent files",
+    "no_results": "No results",
+    "power": "Power options",
+    "not_available": "Not available in this build.",
+    "new_window": "New window",
+    "close_all": "Close all",
+    "open_home": "Open home",
+    "open_desktop": "Open the desktop",
+    "close_window": "Close window",
+    "connected": "Connected",
+    "no_network": "No network",
+    "volume": "Volume"
+,
+    "appearance": "Appearance",
+    "dark": "Dark",
+    "light": "Light",
+    "system_info": "System"
+,
+    "new_folder": "New folder",
+    "trash": "Move to trash",
+    "open": "Open"
+  },
   "mockup": {
     "hw_processor": "Processor",
     "hw_memory": "Memory",

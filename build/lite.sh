@@ -169,6 +169,33 @@ GREETER_LIBS=$(pkg-config --libs cairo pangocairo x11 xext 2>/dev/null) || \
     -lcrypt -lm || die "dino-greeter did not build"
 chmod 0755 "$R/usr/bin/dino-greeter"
 
+# dino-shell: the dock on the left, the panel at the bottom, the menu.
+log "building dino-shell"
+SHELL_FLAGS=$(pkg-config --cflags cairo pangocairo x11 2>/dev/null) || \
+    die "missing headers: install libcairo2-dev libpango1.0-dev libx11-dev"
+SHELL_LIBS=$(pkg-config --libs cairo pangocairo x11 2>/dev/null) || \
+    die "missing libraries: install libcairo2-dev libpango1.0-dev libx11-dev"
+# shellcheck disable=SC2086
+"${CC:-gcc}" -O2 -o "$R/usr/bin/dino-shell" \
+    "$ROOT/packages/dino-shell/shell.c" $SHELL_FLAGS $SHELL_LIBS -lm || \
+    die "dino-shell did not build"
+chmod 0755 "$R/usr/bin/dino-shell"
+
+# The shell draws icons from PNG: Cairo has no SVG loader. Rasterise the
+# Dino SVG set once, here on the build host.
+log "rasterising the Dino icons"
+command -v rsvg-convert >/dev/null 2>&1 || \
+    die "rsvg-convert is needed for the icons: install librsvg2-bin"
+mkdir -p "$R/usr/share/dino/icons/png"
+for svg in "$ROOT"/branding/icons/Dino/scalable/*/*.svg; do
+    [ -f "$svg" ] || continue
+    name=$(basename "$svg" .svg)
+    rsvg-convert -w 96 -h 96 -o "$R/usr/share/dino/icons/png/$name.png" "$svg" || \
+        die "rsvg-convert failed on $svg"
+done
+cp "$ROOT/branding/logo/png/dinolinux-icon-128.png" \
+    "$R/usr/share/dino/icons/png/dinolinux.png"
+
 # The greeter reads the same catalogues as the rest of the system.
 if command -v python3 >/dev/null 2>&1; then
     ( cd "$ROOT" && python3 i18n/tools/build.py >/dev/null )

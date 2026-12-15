@@ -111,6 +111,30 @@
     "packages_title": "Gestione pacchetti",
     "welcome_body": "Leggi la guida, configura la rete e tieni aggiornato il sistema."
   },
+  "menu": {
+    "applications": "Tutte le applicazioni",
+    "recent": "File recenti",
+    "no_results": "Nessun risultato",
+    "power": "Opzioni di spegnimento",
+    "not_available": "Non disponibile in questa build.",
+    "new_window": "Nuova finestra",
+    "close_all": "Chiudi tutto",
+    "open_home": "Apri la home",
+    "open_desktop": "Apri il desktop",
+    "close_window": "Chiudi finestra",
+    "connected": "Connesso",
+    "no_network": "Nessuna rete",
+    "volume": "Volume"
+,
+    "appearance": "Aspetto",
+    "dark": "Scuro",
+    "light": "Chiaro",
+    "system_info": "Sistema"
+,
+    "new_folder": "Nuova cartella",
+    "trash": "Sposta nel cestino",
+    "open": "Apri"
+  },
   "mockup": {
     "hw_processor": "Processore",
     "hw_memory": "Memoria",

@@ -8,6 +8,14 @@ calendar versions (`YYYY.MM`).
 
 ### Added
 
+- Desktop shell `dino-shell`: one small X11 client (Cairo + Pango) that draws the
+  wallpaper, the desktop icons (double click, drag and drop, context menu), the
+  vertical dock on the left, the panel at the bottom, the application menu with
+  search and recent files, the right-click menus, a short notice (toast) and a
+  small settings window. IceWM remains the window manager only.
+- `menu` group in the translation catalogue (19 languages).
+- `dino-shell` screenshot set: desktop, menu, menu search, desktop context menu,
+  light wallpaper, terminal, settings, network.
 - New login screen, `dino-greeter`: one X11 client (Cairo + Pango) with the brand
   wallpaper, a frosted rounded panel, a blurred backdrop, the clock, the user
   medallion, amber focus and hover states, a theme toggle (dark/light) and three
@@ -22,6 +30,14 @@ calendar versions (`YYYY.MM`).
 
 ### Changed
 
+- Lite session: `dino-session` starts `dino-shell`; the desktop icons, the dock and
+  the panel no longer come from `pcmanfm --desktop` or `lxpanel`.
+- IceWM taskbar hidden and emptied; the shell draws the panel and the workspaces.
+- `dino-wallpaper` only writes the wallpaper choice and the root pixmap; the shell
+  follows the choice without a restart.
+- `dino-terminal` starts bash interactively with the Dino prompt and colours.
+- `dino-greeter` frees its pictures and closes its X connection when the session
+  starts. RAM in use at rest in QEMU: 153 MB before, **95 MB** after.
 - README rewritten with project status, limits and verified results.
 - Documentation files renamed to English names (`01-architecture.md`,
   `08-security.md`, `10-risks.md`).
@@ -31,6 +47,7 @@ calendar versions (`YYYY.MM`).
 - The Italian versions of the documentation. No duplicated files are kept.
 - SLiM and its theme (`/etc/slim.conf`, `/usr/share/slim`): the login is
   `dino-greeter`.
+- `pcmanfm --desktop` and `lxpanel` from the Lite session (replaced by `dino-shell`).
 
 ## [2026.12] - 2026-12-13
 

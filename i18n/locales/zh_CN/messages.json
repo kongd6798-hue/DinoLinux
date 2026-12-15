@@ -111,6 +111,30 @@
     "packages_title": "软件包管理器",
     "welcome_body": "阅读指南、设置网络并保持系统更新。"
   },
+  "menu": {
+    "applications": "所有应用",
+    "recent": "最近文件",
+    "no_results": "无结果",
+    "power": "电源选项",
+    "not_available": "此版本中不可用。",
+    "new_window": "新窗口",
+    "close_all": "全部关闭",
+    "open_home": "打开主目录",
+    "open_desktop": "打开桌面",
+    "close_window": "关闭窗口",
+    "connected": "已连接",
+    "no_network": "无网络",
+    "volume": "音量"
+,
+    "appearance": "外观",
+    "dark": "深色",
+    "light": "浅色",
+    "system_info": "系统"
+,
+    "new_folder": "新建文件夹",
+    "trash": "移到回收站",
+    "open": "打开"
+  },
   "mockup": {
     "hw_processor": "处理器",
     "hw_memory": "内存",

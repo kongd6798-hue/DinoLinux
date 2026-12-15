@@ -111,6 +111,30 @@
     "packages_title": "Gerenciador de pacotes",
     "welcome_body": "Leia o guia, configure a rede e mantenha o sistema atualizado."
   },
+  "menu": {
+    "applications": "Todos os aplicativos",
+    "recent": "Arquivos recentes",
+    "no_results": "Nenhum resultado",
+    "power": "Opções de energia",
+    "not_available": "Não disponível nesta versão.",
+    "new_window": "Nova janela",
+    "close_all": "Fechar tudo",
+    "open_home": "Abrir pasta pessoal",
+    "open_desktop": "Abrir a área de trabalho",
+    "close_window": "Fechar janela",
+    "connected": "Conectado",
+    "no_network": "Sem rede",
+    "volume": "Volume"
+,
+    "appearance": "Aparência",
+    "dark": "Escuro",
+    "light": "Claro",
+    "system_info": "Sistema"
+,
+    "new_folder": "Nova pasta",
+    "trash": "Mover para a lixeira",
+    "open": "Abrir"
+  },
   "mockup": {
     "hw_processor": "Processador",
     "hw_memory": "Memória",

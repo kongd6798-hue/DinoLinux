@@ -32,6 +32,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <grp.h>
+#include <malloc.h>
 #include <math.h>
 #include <signal.h>
 #include <stdio.h>
@@ -1461,13 +1462,33 @@ static void submit(struct app *a)
     XUnmapWindow(a->dpy, a->win);
     XSync(a->dpy, False);
 
-    start_session(a->user);
-    a->busy = 0;
-    /* The session is over: stop X and let s6 start the login again. */
+    /* The login is not drawn again in this process. Free the pictures, the
+     * buffers and the X connection so the session keeps that memory. */
+    if (a->frame)
+        cairo_surface_destroy(a->frame);
+    if (a->bg)
+        cairo_surface_destroy(a->bg);
+    if (a->logo)
+        cairo_surface_destroy(a->logo);
+    if (a->mark)
+        cairo_surface_destroy(a->mark);
+    if (a->avatar)
+        cairo_surface_destroy(a->avatar);
+    if (a->bg_cache)
+        cairo_surface_destroy(a->bg_cache);
+    if (a->frost_cache)
+        cairo_surface_destroy(a->frost_cache);
+    a->frame = a->bg = a->logo = a->mark = a->avatar = NULL;
+    a->bg_cache = a->frost_cache = NULL;
     if (a->dpy) {
         XCloseDisplay(a->dpy);
         a->dpy = NULL;
     }
+    malloc_trim(0);
+
+    start_session(a->user);
+    a->busy = 0;
+    /* The session is over: stop X and let s6 start the login again. */
     stop_x();
     exit(0);
 }

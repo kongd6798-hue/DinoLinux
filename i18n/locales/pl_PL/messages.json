@@ -111,6 +111,30 @@
     "packages_title": "Menedżer pakietów",
     "welcome_body": "Przeczytaj przewodnik, skonfiguruj sieć i aktualizuj system."
   },
+  "menu": {
+    "applications": "Wszystkie programy",
+    "recent": "Ostatnie pliki",
+    "no_results": "Brak wyników",
+    "power": "Opcje zasilania",
+    "not_available": "Niedostępne w tej wersji.",
+    "new_window": "Nowe okno",
+    "close_all": "Zamknij wszystko",
+    "open_home": "Otwórz katalog domowy",
+    "open_desktop": "Otwórz pulpit",
+    "close_window": "Zamknij okno",
+    "connected": "Połączono",
+    "no_network": "Brak sieci",
+    "volume": "Głośność"
+,
+    "appearance": "Wygląd",
+    "dark": "Ciemny",
+    "light": "Jasny",
+    "system_info": "System"
+,
+    "new_folder": "Nowy folder",
+    "trash": "Przenieś do kosza",
+    "open": "Otwórz"
+  },
   "mockup": {
     "hw_processor": "Procesor",
     "hw_memory": "Pamięć",

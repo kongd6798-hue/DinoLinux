@@ -1,5 +1,9 @@
 #!/bin/sh
 # dino-terminal - xterm con i colori della palette Dino.
 # Le scorciatoie di IceWM non passano dal guscio: i colori stanno qui,
-# non nella riga di comando.
-exec xterm -bg "#161B22" -fg "#D7DCE4" -cr "#E8A33D" "$@"
+# non nella riga di comando. La shell e' bash interattivo: ha il prompt
+# di DinoLinux e le scorciatoie della storia.
+PS1='\u@\h:\w\$ '
+export PS1
+exec xterm -fa "DejaVu Sans Mono" -fs 10 -bg "#161B22" -fg "#D7DCE4" \
+    -cr "#E8A33D" -T xterm -e /bin/bash -i

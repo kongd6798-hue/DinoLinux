@@ -111,6 +111,30 @@
     "packages_title": "Pakketbeheer",
     "welcome_body": "Lees de gids, stel het netwerk in en houd het systeem bijgewerkt."
   },
+  "menu": {
+    "applications": "Alle toepassingen",
+    "recent": "Recente bestanden",
+    "no_results": "Geen resultaten",
+    "power": "Energieopties",
+    "not_available": "Niet beschikbaar in deze versie.",
+    "new_window": "Nieuw venster",
+    "close_all": "Alles sluiten",
+    "open_home": "Persoonlijke map openen",
+    "open_desktop": "Bureaublad openen",
+    "close_window": "Venster sluiten",
+    "connected": "Verbonden",
+    "no_network": "Geen netwerk",
+    "volume": "Volume"
+,
+    "appearance": "Weergave",
+    "dark": "Donker",
+    "light": "Licht",
+    "system_info": "Systeem"
+,
+    "new_folder": "Nieuwe map",
+    "trash": "Naar de prullenbak",
+    "open": "Openen"
+  },
   "mockup": {
     "hw_processor": "Processor",
     "hw_memory": "Geheugen",

@@ -1,23 +1,25 @@
 # IceWM - DinoLinux Lite
-# Barra in alto, 30 px, colori Dino. Nessuna animazione.
-# Titolo finestra piu' alto, icone menu e pannello piu' leggibili.
+# Solo window manager: dock, pannello e menu sono dino-shell.
+# La taskbar di IceWM resta in alto, nascosta: si mostra solo quando il
+# puntatore tocca il bordo superiore, cosi' non copre il desktop.
 
 Theme = "Dino/default.theme"
 IconTheme = "Dino"
 TaskBarAtTop = 1
-TaskBarShowClock = 1
+TaskBarAutoHide = 1
+TaskBarShowClock = 0
 TaskBarShowCPUStatus = 0
 TaskBarShowNetStatus = 0
 TaskBarShowMailboxStatus = 0
-TaskBarShowWorkspaces = 1
-TaskBarShowWindowList = 1
-TaskBarShowTray = 1
-TaskBarShowWindowTitles = 1
+TaskBarShowWorkspaces = 0
+TaskBarShowWindowList = 0
+TaskBarShowTray = 0
+TaskBarShowWindowTitles = 0
 TaskBarDoubleHeight = 0
-TaskBarHeight = 30
+TaskBarHeight = 28
 TaskBarJustify = "left"
-# Il pulsante menu usa l'icona del tema Dino (hamburger ambra).
-ShowMenuButtonIcon = 1
+# Niente pulsante menu: il menu e' nella dock.
+ShowMenuButtonIcon = 0
 MenuIconSize = 20
 SmallIconSize = 20
 WorkspaceNames = "1", "2", "3", "4"

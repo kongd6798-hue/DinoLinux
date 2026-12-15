@@ -111,6 +111,30 @@
     "packages_title": "Paket yöneticisi",
     "welcome_body": "Kılavuzu okuyun, ağı ayarlayın ve sistemi güncel tutun."
   },
+  "menu": {
+    "applications": "Tüm uygulamalar",
+    "recent": "Son dosyalar",
+    "no_results": "Sonuç yok",
+    "power": "Güç seçenekleri",
+    "not_available": "Bu sürümde kullanılamaz.",
+    "new_window": "Yeni pencere",
+    "close_all": "Tümünü kapat",
+    "open_home": "Ev dizinini aç",
+    "open_desktop": "Masaüstünü aç",
+    "close_window": "Pencereyi kapat",
+    "connected": "Bağlı",
+    "no_network": "Ağ yok",
+    "volume": "Ses düzeyi"
+,
+    "appearance": "Görünüm",
+    "dark": "Koyu",
+    "light": "Açık",
+    "system_info": "Sistem"
+,
+    "new_folder": "Yeni klasör",
+    "trash": "Çöp kutusuna taşı",
+    "open": "Aç"
+  },
   "mockup": {
     "hw_processor": "İşlemci",
     "hw_memory": "Bellek",

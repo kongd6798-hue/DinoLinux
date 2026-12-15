@@ -111,6 +111,30 @@
     "packages_title": "पैकेज प्रबंधक",
     "welcome_body": "गाइड पढ़ें, नेटवर्क सेट करें और सिस्टम अपडेट रखें।"
   },
+  "menu": {
+    "applications": "सभी ऐप्स",
+    "recent": "हाल की फ़ाइलें",
+    "no_results": "कोई परिणाम नहीं",
+    "power": "पावर विकल्प",
+    "not_available": "इस बिल्ड में उपलब्ध नहीं।",
+    "new_window": "नई विंडो",
+    "close_all": "सभी बंद करें",
+    "open_home": "होम खोलें",
+    "open_desktop": "डेस्कटॉप खोलें",
+    "close_window": "विंडो बंद करें",
+    "connected": "कनेक्टेड",
+    "no_network": "कोई नेटवर्क नहीं",
+    "volume": "वॉल्यूम"
+,
+    "appearance": "रूप",
+    "dark": "गहरा",
+    "light": "हल्का",
+    "system_info": "सिस्टम"
+,
+    "new_folder": "नया फ़ोल्डर",
+    "trash": "ट्रैश में ले जाएँ",
+    "open": "खोलें"
+  },
   "mockup": {
     "hw_processor": "प्रोसेसर",
     "hw_memory": "मेमोरी",

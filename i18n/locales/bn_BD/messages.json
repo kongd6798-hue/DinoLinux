@@ -111,6 +111,30 @@
     "packages_title": "প্যাকেজ ম্যানেজার",
     "welcome_body": "গাইড পড়ুন, নেটওয়ার্ক সেট করুন এবং সিস্টেম আপডেট রাখুন।"
   },
+  "menu": {
+    "applications": "সব অ্যাপ",
+    "recent": "সাম্প্রতিক ফাইল",
+    "no_results": "কোনো ফল নেই",
+    "power": "পাওয়ার অপশন",
+    "not_available": "এই বিল্ডে নেই।",
+    "new_window": "নতুন উইন্ডো",
+    "close_all": "সব বন্ধ করুন",
+    "open_home": "হোম খুলুন",
+    "open_desktop": "ডেস্কটপ খুলুন",
+    "close_window": "উইন্ডো বন্ধ করুন",
+    "connected": "সংযুক্ত",
+    "no_network": "নেটওয়ার্ক নেই",
+    "volume": "ভলিউম"
+,
+    "appearance": "চেহারা",
+    "dark": "গাঢ়",
+    "light": "হালকা",
+    "system_info": "সিস্টেম"
+,
+    "new_folder": "নতুন ফোল্ডার",
+    "trash": "ট্র্যাশে সরান",
+    "open": "খুলুন"
+  },
   "mockup": {
     "hw_processor": "প্রসেসর",
     "hw_memory": "মেমরি",

@@ -111,6 +111,30 @@
     "packages_title": "مدير الحزم",
     "welcome_body": "اقرأ الدليل وأعدّ الشبكة وحافظ على تحديث النظام."
   },
+  "menu": {
+    "applications": "كل التطبيقات",
+    "recent": "ملفات حديثة",
+    "no_results": "لا نتائج",
+    "power": "خيارات الطاقة",
+    "not_available": "غير متوفر في هذا الإصدار.",
+    "new_window": "نافذة جديدة",
+    "close_all": "إغلاق الكل",
+    "open_home": "فتح المجلد الشخصي",
+    "open_desktop": "فتح سطح المكتب",
+    "close_window": "إغلاق النافذة",
+    "connected": "متصل",
+    "no_network": "لا توجد شبكة",
+    "volume": "مستوى الصوت"
+,
+    "appearance": "المظهر",
+    "dark": "داكن",
+    "light": "فاتح",
+    "system_info": "النظام"
+,
+    "new_folder": "مجلد جديد",
+    "trash": "نقل إلى سلة المهملات",
+    "open": "فتح"
+  },
   "mockup": {
     "hw_processor": "المعالج",
     "hw_memory": "الذاكرة",

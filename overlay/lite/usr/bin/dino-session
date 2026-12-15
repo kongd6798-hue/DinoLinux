@@ -2,16 +2,27 @@
 # dino-session - avvio della sessione grafica Lite.
 #
 # Eseguito da IceWM all'inizio della sessione (startup).
-# 1. sfondo di marca. 2. nient'altro: il pannello (menu, finestre,
-# orologio, stato rete, spegnimento) e' la taskbar di IceWM con il tema
-# Dino. Un secondo pannello (lxpanel) restava chiaro e copriva la taskbar.
+# dino-shell fa il desktop: sfondo, icone, drag and drop e menu
+# contestuale, piu' la dock a sinistra, il pannello in basso e il menu.
+# IceWM resta solo il window manager; la sua taskbar va in alto e si
+# nasconde (vedi ~/.icewm/preferences).
 
 # Colori Dino per xterm (le scorciatoie e il menu lo avviano senza argomenti).
 if command -v xrdb >/dev/null 2>&1; then
     xrdb -merge /etc/X11/Xresources >/dev/null 2>&1
 fi
 
+# Desktop: una sola icona di partenza, la cartella personale. Le altre
+# le crea l'utente; le posizioni stanno in ~/.config/dino/desktop.conf.
+mkdir -p "$HOME/Desktop"
+[ -e "$HOME/Desktop/Home" ] || ln -s "$HOME" "$HOME/Desktop/Home" 2>/dev/null || true
+
 # Sfondo: file gia' presenti in /usr/share/dino/wallpaper.
 /usr/bin/dino-wallpaper "${DINO_WALLPAPER:-dark}" >/dev/null 2>&1
+
+# Dock, pannello e menu. Un solo client: pochi MB di RAM.
+if [ -x /usr/bin/dino-shell ]; then
+    /usr/bin/dino-shell >/dev/null 2>&1 &
+fi
 
 exit 0

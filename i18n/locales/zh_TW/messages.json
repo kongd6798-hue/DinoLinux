@@ -111,6 +111,30 @@
     "packages_title": "套件管理員",
     "welcome_body": "閱讀指南、設定網路並保持系統更新。"
   },
+  "menu": {
+    "applications": "所有應用程式",
+    "recent": "最近檔案",
+    "no_results": "無結果",
+    "power": "電源選項",
+    "not_available": "此版本無法使用。",
+    "new_window": "新視窗",
+    "close_all": "全部關閉",
+    "open_home": "開啟主資料夾",
+    "open_desktop": "開啟桌面",
+    "close_window": "關閉視窗",
+    "connected": "已連線",
+    "no_network": "無網路",
+    "volume": "音量"
+,
+    "appearance": "外觀",
+    "dark": "深色",
+    "light": "淺色",
+    "system_info": "系統"
+,
+    "new_folder": "新增資料夾",
+    "trash": "移到資源回收筒",
+    "open": "開啟"
+  },
   "mockup": {
     "hw_processor": "處理器",
     "hw_memory": "記憶體",

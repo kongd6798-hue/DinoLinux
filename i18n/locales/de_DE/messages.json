@@ -111,6 +111,30 @@
     "packages_title": "Paketverwaltung",
     "welcome_body": "Lesen Sie die Anleitung, richten Sie das Netzwerk ein und halten Sie das System aktuell."
   },
+  "menu": {
+    "applications": "Alle Anwendungen",
+    "recent": "Zuletzt verwendete Dateien",
+    "no_results": "Keine Ergebnisse",
+    "power": "Energieoptionen",
+    "not_available": "In dieser Version nicht verfügbar.",
+    "new_window": "Neues Fenster",
+    "close_all": "Alle schließen",
+    "open_home": "Persönlichen Ordner öffnen",
+    "open_desktop": "Arbeitsfläche öffnen",
+    "close_window": "Fenster schließen",
+    "connected": "Verbunden",
+    "no_network": "Kein Netzwerk",
+    "volume": "Lautstärke"
+,
+    "appearance": "Erscheinungsbild",
+    "dark": "Dunkel",
+    "light": "Hell",
+    "system_info": "System"
+,
+    "new_folder": "Neuer Ordner",
+    "trash": "In den Papierkorb verschieben",
+    "open": "Öffnen"
+  },
   "mockup": {
     "hw_processor": "Prozessor",
     "hw_memory": "Arbeitsspeicher",

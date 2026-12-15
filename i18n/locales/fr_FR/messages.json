@@ -111,6 +111,30 @@
     "packages_title": "Gestionnaire de paquets",
     "welcome_body": "Lisez le guide, configurez le réseau et gardez le système à jour."
   },
+  "menu": {
+    "applications": "Toutes les applications",
+    "recent": "Fichiers récents",
+    "no_results": "Aucun résultat",
+    "power": "Options d'arrêt",
+    "not_available": "Non disponible dans cette version.",
+    "new_window": "Nouvelle fenêtre",
+    "close_all": "Tout fermer",
+    "open_home": "Ouvrir le dossier personnel",
+    "open_desktop": "Ouvrir le bureau",
+    "close_window": "Fermer la fenêtre",
+    "connected": "Connecté",
+    "no_network": "Pas de réseau",
+    "volume": "Volume"
+,
+    "appearance": "Apparence",
+    "dark": "Sombre",
+    "light": "Clair",
+    "system_info": "Système"
+,
+    "new_folder": "Nouveau dossier",
+    "trash": "Mettre à la corbeille",
+    "open": "Ouvrir"
+  },
   "mockup": {
     "hw_processor": "Processeur",
     "hw_memory": "Mémoire",

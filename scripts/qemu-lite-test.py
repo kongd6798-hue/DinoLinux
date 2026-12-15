@@ -357,17 +357,71 @@ class LiteTest:
                 break
         self.check("IceWM desktop started", ok)
 
-        # Panel: the IceWM taskbar (menu, windows, clock, network).
+        # Desktop: dino-shell draws the wallpaper, the icons, the dock,
+        # the panel, the menu and the right-click menu.
+        text = self.run("pgrep -x dino-shell")
+        self.check("dino-shell active", self.last_number(text) >= 1)
         text = self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
-                       "xwininfo -root -tree | grep -c TaskBar")
-        self.check("panel active", self.last_number(text) >= 1)
+                       "xwininfo -root -tree | grep -c 'DinoLinux dock'")
+        self.check("dock drawn", self.last_number(text) >= 1)
+        text = self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
+                       "xwininfo -root -tree | grep -c 'DinoLinux panel'")
+        self.check("panel drawn", self.last_number(text) >= 1)
+        text = self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
+                       "xwininfo -root -tree | grep -c 'DinoLinux desktop'")
+        self.check("desktop window (wallpaper, icons)",
+                   self.last_number(text) >= 1)
+
+        # Memory of the whole system, used column of free.
+        text = self.run("free -m | awk '/Mem:/{print $3}'")
+        used = self.last_number(text)
+        self.check("RAM used <= 130 MB", 0 < used <= 130, "%d MB" % used)
+        text = self.run("ps -eo rss,comm --sort=-rss | head -10")
+        for line in text.splitlines():
+            if line.strip() and "rss" not in line.lower():
+                print("    rss: " + line.strip())
 
         text = self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
                        "xprop -root _XROOTPMAP_ID _XSETROOT_ID")
         self.check("wallpaper impostato", "0x" in text or "not found" not in text)
+        # Away from the top edge: the IceWM taskbar stays hidden.
+        self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
+                 "xdotool mousemove 620 420")
+        time.sleep(1.0)
         ppm, png = self.screenshot("03-desktop")
         colors, mean = self.stats(ppm)
         self.check("desktop drawn", colors > 50, "%d colours" % colors)
+
+        # Menu: click the first icon of the dock (the Dino logo).
+        self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
+                 "xdotool mousemove 29 232 click 1")
+        time.sleep(2)
+        text = self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
+                       "xwininfo -root -tree | grep -c 'DinoLinux menu'")
+        self.check("menu open", self.last_number(text) >= 1)
+        ppm, png = self.screenshot("03a-menu")
+        colors, mean = self.stats(ppm)
+        self.check("menu drawn", colors > 30, "%d colours" % colors)
+
+        # Search inside the menu: "term" must list the terminal.
+        self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
+                 "xdotool type --delay 60 term")
+        time.sleep(1.5)
+        ppm, png = self.screenshot("03b-menu-search")
+        self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority xdotool key Escape")
+        time.sleep(1.0)
+
+        # Right click on the desktop: the shell's own context menu.
+        self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
+                 "xdotool mousemove 620 420 click 3")
+        time.sleep(2)
+        text = self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
+                       "xwininfo -root -tree | grep -c 'DinoLinux context menu'")
+        self.check("desktop context menu", self.last_number(text) >= 1)
+        ppm, png = self.screenshot("03c-desktop-menu")
+        self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
+                 "xdotool mousemove 20 740 click 1")
+        time.sleep(1.0)
 
         # Terminal with the keyboard shortcut. Keys are sent to X with
         # xdotool: the QEMU sendkey reaches the console, not the X server.
@@ -388,12 +442,31 @@ class LiteTest:
         self.check("file manager open", self.last_number(text) > 0)
         ppm, png = self.screenshot("05-file")
 
-        text = self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority wmctrl -l")
-        self.check("windows listed by X", "xterm" in text.lower()
-                   or "pcmanfm" in text.lower())
+        # Settings: the fifth icon of the dock. The live image has no
+        # settings application, so the shell shows its own small window.
+        self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
+                 "xdotool mousemove 29 432 click 1")
+        time.sleep(2)
+        text = self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
+                       "xwininfo -root -tree | grep -c 'DinoLinux settings'")
+        self.check("settings window open", self.last_number(text) >= 1)
+        ppm, png = self.screenshot("05a-impostazioni")
+        colors, mean = self.stats(ppm)
+        self.check("settings drawn", colors > 20, "%d colours" % colors)
+        # Close with the cross at the top right of the window.
+        self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
+                 "xdotool mousemove 700 250 click 1")
+        time.sleep(1.5)
+        text = self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
+                       "xwininfo -root -tree | grep -c 'DinoLinux settings'")
+        self.check("settings closed", self.last_number(text) == 0)
 
-        # The wallpaper is drawn by the desktop user's icewmbg: change it as
-        # the dino user, not as root.
+        text = self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority wmctrl -l")
+        wins = [l for l in text.splitlines() if l.strip().startswith("0x")]
+        self.check("windows listed by X", len(wins) >= 2, "%d windows" % len(wins))
+
+        # The wallpaper is drawn by dino-shell for the dino user: change it
+        # as the dino user, not as root.
         self.run("su - dino -c 'DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
                  "dino-wallpaper light' 2>&1 | tail -3; echo WP_END")
         time.sleep(3)
@@ -439,11 +512,16 @@ class LiteTest:
         self.check("network: ping github.com", "1 packets received" in text)
 
         # Visible network proof: a terminal with address, route and DNS.
-        self.run("DISPLAY=:0 xdotool key ctrl+alt+t")
-        time.sleep(3)
-        self.run("DISPLAY=:0 xdotool type --delay 20 "
+        # Close the file manager (already in 05-file) and click inside the
+        # terminal: the network output must not be typed into the file manager.
+        self.run("pkill -x pcmanfm; sleep 1")
+        self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
+                 "xdotool mousemove 300 300 click 1")
+        time.sleep(1)
+        xenv = "DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
+        self.run(xenv + "xdotool type --delay 20 "
                  "'ip -4 addr show scope global; ip route; cat /etc/resolv.conf; "
-                 "ping -c1 -W3 1.1.1.1'; DISPLAY=:0 xdotool key Return")
+                 "ping -c1 -W3 1.1.1.1'; " + xenv + "xdotool key Return")
         time.sleep(10)
         ppm, png = self.screenshot("07-rete")
         self.check("network screenshot", png is not None and

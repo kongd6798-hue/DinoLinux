@@ -170,6 +170,7 @@ Nothing below is a promise. Each line says what was built, what was tested and h
 | Core console system (musl, s6, udev, network) | Yes | Yes | QEMU BIOS boot, login, DHCP, ping, reboot, poweroff |
 | Lite desktop (X11, IceWM, dino-greeter) | Yes | Yes | QEMU boot, graphical login, desktop, file manager, editor, logout |
 | Lite UI refresh (themes, menu, GTK) | Yes | Yes | Screenshots, RAM measurement, `make test-lite` PASS |
+| Lite desktop shell (`dino-shell`: wallpaper, icons, dock, panel, menu, context menu, settings) | Yes | Yes | QEMU: screenshots of every part, light wallpaper, network terminal, RAM 95 MB, `make test-lite` PASS |
 | Package manager `dino-pkg` | Yes | No | Not tested: no code yet |
 | Installer | Yes | No | Not tested: no code yet |
 | Desktop profile (Xfce) | Yes | No | Not tested |
@@ -190,12 +191,14 @@ are not tracked in git; the release notes quote the measured values.
 | Reboot cycle | `make test-reboot` | PASS |
 | Network (virtio and e1000) | `make test-net`, `make test-net-e1000` | PASS |
 | Users, login, sudo, permissions | `make test-security` | PASS |
-| Lite: login screen, wrong password, logout, light theme, Italian, desktop, apps, network | `make test-lite` | PASS |
+| Lite: login screen, wrong password, logout, light theme, Italian, desktop shell, menu, search, context menu, terminal, file manager, settings, network, reboot, poweroff | `make test-lite` | PASS |
 | Lite RAM before/after the UI work | `out/measure-ram.py` | 74 MB used, 72 → 73 processes |
+| Lite desktop shell 3E: RAM in use | `make test-lite` (`free -m`) | 153 MB with `pcmanfm --desktop` → **95 MB** with `dino-shell` |
 
 Screenshots of the login screen (dark, error, light, Italian, after a logout), the
-Lite desktop, menu, file manager and editor are in `docs/images/`. They are real
-QEMU screen dumps, not mockups.
+Lite desktop, menu, menu search, desktop context menu, light wallpaper, terminal,
+file manager, settings window, network terminal and editor are in `docs/images/`.
+They are real QEMU screen dumps, not mockups.
 
 Known unverified item: a light band behind windows in one QEMU screenshot. It is
 probably a QEMU redraw artifact, but it has **not** been confirmed on real hardware.
@@ -211,10 +214,11 @@ probably a QEMU redraw artifact, but it has **not** been confirmed on real hardw
 | Boot on 2006 HDD | ≤ 30 s | ≤ 35 s | ≤ 50 s |
 | Architectures | x86, x86_64 | x86, x86_64 | x86, x86_64 (x86: Firefox ESR only) |
 
-Measured on the current Lite build: 74 MB of RAM and 73 processes inside QEMU with
-1 GB of RAM. That is inside the Lite budget of 130 MB and 55 processes? **No**: the
-budget is 55 processes and the build shows 73. The budget is a target, not a result,
-and this gap is open.
+Measured on the current Lite build: **95 MB of RAM** inside QEMU with 1 GB of RAM
+(`free -m`), after the desktop shell replaced `pcmanfm --desktop` (153 MB before).
+RAM is inside the 130 MB budget. The process count was last measured at 73 before the
+desktop shell; it was not re-measured in the last run. The budget is 55 processes, so
+that gap remains open. The budget is a target, not a result.
 
 ## 10. Build and run
 

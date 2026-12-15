@@ -21,9 +21,10 @@ Each profile lists: packages, overlays, enabled s6 services and the expected ISO
 | Minimum CPU | Pentium 4 | Pentium 4 | Core 2 Duo |
 | Minimum RAM | 256 MB | 512 MB | 2 GB (1 GB possible with zram) |
 
-Current Lite build, measured in QEMU: 74 MB of RAM and 73 processes. RAM is inside the
-budget; the process count is not (target 55). The difference is open and tracked in
-`docs/00-project-status.md`.
+Current Lite build, measured in QEMU with 1 GB of RAM: **95 MB of RAM** (`free -m`).
+That is inside the 130 MB budget. The process count was last measured at 73 before the
+desktop shell landed (target 55); it was not re-measured in the last run. The process
+budget is open and tracked in `docs/00-project-status.md`.
 
 ## 2. DinoLinux Core
 
@@ -69,9 +70,10 @@ Components:
 |---|---|---|
 | X server | xorg-server | 21.x, with `modesetting`, `intel`, `amdgpu` |
 | Input | xf86-input-libinput | reliable hotplug |
-| WM | icewm | light dark theme |
+| WM | icewm | light dark theme; taskbar hidden, it only manages windows |
+| Desktop shell | dino-shell | wallpaper, icons, dock, panel, menu, right click, settings; ~20 MB RSS |
 | Terminal | xterm | 2 MB, no dependencies |
-| File manager | pcmanfm | GTK3, ~30 MB RAM |
+| File manager | pcmanfm | GTK3, ~30 MB RAM (windows only, no desktop) |
 | Editor | mousepad | GTK3, light |
 | Images | feh | wallpaper and viewer |
 | PDF | zathura + mupdf | ~40 MB RAM |
@@ -85,7 +87,7 @@ much for 1 GB. Apps that require PulseAudio use `apulse` (a shim, ~1 MB).
 
 s6 services: base + `dhcpcd`, `wpa_supplicant` when configured, `zram` (RAM < 2 GB).
 The graphical login is `dino-greeter`; after the password it starts IceWM through
-`icewm-session`.
+`icewm-session`, and IceWM runs `dino-session`, which starts `dino-shell`.
 
 ### Login screen: `dino-greeter`
 
@@ -111,6 +113,47 @@ and stops X when the session ends, so a logout comes back to the login.
 when the line is absent, `/etc/dino/locale` and then `LANG` decide.
 The same binary can draw a frame without X: `dino-greeter --render out.png`
 (for documentation and screenshots, not for the running system).
+When the session starts, the greeter hides, closes its X connection and frees its
+pictures and drawing buffers, so the session keeps that RAM.
+
+### Desktop shell: `dino-shell`
+
+`dino-shell` is one X11 client (Cairo + Pango) that draws the whole Lite interface.
+It replaces `pcmanfm --desktop`, which cost 87 MB of RSS, and the old panel.
+IceWM stays as the window manager only: its own taskbar is hidden.
+
+| Part | Design |
+|---|---|
+| Desktop | wallpaper scaled once and cached, icons from `~/Desktop`, double click to open |
+| Icons | PNG rasterised at build time from `branding/icons/Dino`; the glyphs of network, audio and battery are drawn with Cairo |
+| Drag and drop | icons move by mouse; positions are saved in `~/.config/dino/desktop.conf`; drop on a folder moves the item into it |
+| Right click | own context menu: on the desktop (new folder, open home, dark/light), on an icon (open, move to trash), on the dock (new window, close all), on the panel (close window) |
+| Dock | vertical, left: menu, files, browser, terminal, settings, power, plus the running applications; active mark and running dot |
+| Panel | bottom: workspaces (EWMH), window buttons, updates, network, audio, battery, clock and date |
+| Menu | own window: search box with keyboard, applications, recent files from `recently-used.xbel`, settings, updates, power |
+| Settings | small own window: version from `/etc/os-release`, kernel, shell line, dark/light wallpaper swatches |
+| Toast | short notice for items that are not in the image (browser, updates) |
+
+The menu is translated with the `menu` group of the catalogue (19 languages).
+`dino-wallpaper` writes `~/.config/dino/wallpaper`; the shell reads it at start and
+checks it once a second, so a theme change applies to the desktop at once.
+The browser and the update manager are not in the image: the shell says so with a
+toast instead of opening an empty window.
+
+### Before and after the desktop shell
+
+Both columns are real QEMU screen dumps from this repository (`docs/images/`).
+
+| | Before (IceWM taskbar, lxpanel, PCManFM desktop) | After (`dino-shell`) |
+|---|---|---|
+| Desktop | PCManFM drew wallpaper and icons; 87 MB RSS | `dino-shell` draws wallpaper and icons; 20 MB RSS |
+| Panel | IceWM taskbar visible at the top | own panel at the bottom: workspaces, windows, status, clock |
+| Dock | none | vertical dock on the left with six pinned icons, running apps, active mark |
+| Menu | IceWM menu with its own icons | own menu: search with keyboard, applications, recent files, settings, updates, power |
+| Right click | PCManFM menus | own context menus on desktop, icon, dock and panel |
+| Settings | none | own small window: version, kernel, shell line, dark/light swatches |
+| RAM in use | 153 MB | **95 MB** |
+| Screenshot | `lite-desktop-before.png`, `lite-menu-before.png` | `lite-desktop.png`, `lite-menu.png` |
 
 ## 4. DinoLinux Desktop
 

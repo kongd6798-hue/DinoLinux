@@ -111,6 +111,30 @@
     "packages_title": "パッケージマネージャー",
     "welcome_body": "ガイドを読み、ネットワークを設定し、システムを最新に保ってください。"
   },
+  "menu": {
+    "applications": "すべてのアプリ",
+    "recent": "最近のファイル",
+    "no_results": "結果なし",
+    "power": "電源オプション",
+    "not_available": "このビルドでは利用できません。",
+    "new_window": "新しいウィンドウ",
+    "close_all": "すべて閉じる",
+    "open_home": "ホームを開く",
+    "open_desktop": "デスクトップを開く",
+    "close_window": "ウィンドウを閉じる",
+    "connected": "接続済み",
+    "no_network": "ネットワークなし",
+    "volume": "音量"
+,
+    "appearance": "外観",
+    "dark": "ダーク",
+    "light": "ライト",
+    "system_info": "システム"
+,
+    "new_folder": "新しいフォルダー",
+    "trash": "ゴミ箱に移動",
+    "open": "開く"
+  },
   "mockup": {
     "hw_processor": "プロセッサ",
     "hw_memory": "メモリ",

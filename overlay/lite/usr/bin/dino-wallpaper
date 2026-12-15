@@ -30,22 +30,10 @@ if [ ! -r "$file" ]; then
     exit 1
 fi
 
+# Lo sfondo del desktop lo disegna dino-shell, che segue il file di scelta.
+# feh imposta anche la proprieta' _XROOTPMAP_ID sulla root.
 if command -v feh >/dev/null 2>&1; then
     feh --no-fehbg --bg-fill "$file" >/dev/null 2>&1
-fi
-
-# Con IceWM attivo lo sfondo lo disegna icewmbg, non feh: si aggiorna la
-# preferenza dell'utente e si riavvia icewmbg, altrimenti resta il vecchio.
-if pgrep -x icewm >/dev/null 2>&1; then
-    prefs="$HOME/.icewm/preferences"
-    mkdir -p "$HOME/.icewm" 2>/dev/null
-    if [ -f "$prefs" ] && grep -q '^DesktopBackgroundImage' "$prefs"; then
-        sed -i "s|^DesktopBackgroundImage = .*|DesktopBackgroundImage = \"$file\"|" "$prefs"
-    else
-        printf 'DesktopBackgroundImage = "%s"\n' "$file" >> "$prefs"
-    fi
-    pkill -x icewmbg >/dev/null 2>&1 || true
-    (icewmbg >/dev/null 2>&1 &)
 fi
 
 mkdir -p "$HOME/.config/dino" 2>/dev/null
