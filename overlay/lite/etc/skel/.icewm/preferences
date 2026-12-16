@@ -24,3 +24,7 @@ TaskBarShowMailboxStatus = 0
 DesktopBackgroundScaled = 1
 DesktopBackgroundCenter = 0
 DesktopBackgroundColor = "#161B22"
+# Un solo workspace; niente coordinate mentre si sposta una finestra.
+WorkspaceNames = "1"
+ShowWorkspaceStatus = 0
+ShowMoveSizeStatus = 0

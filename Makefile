@@ -27,7 +27,8 @@ export FORCE ROOT
         x86_64-core x86-core \
         run-x86_64 run-x86 run-x86_64-uefi run-x86-uefi i18n i18n-check \
         test test-bios test-uefi test-reboot test-net test-net-e1000 \
-        test-security lite rootfs-lite iso-lite test-lite
+        test-security lite rootfs-lite iso-lite test-lite test-browser test-shell \
+        run-lite run-lite-window run-lite-uefi
 
 help:
 	@echo "DinoLinux - phase 1 build (version $(VERSION))"
@@ -54,6 +55,11 @@ help:
 	@echo "  make rootfs-lite        Lite rootfs only (needs root: debootstrap)"
 	@echo "  make iso-lite           Lite ISO only (squashfs + initramfs)"
 	@echo "  make test-lite          graphical login, desktop, wallpaper, apps, screenshots"
+	@echo "  make test-browser       Dino Browser: tabs, pages, search, PDF, downloads, RAM"
+	@echo "  make test-shell         Dino shell: stability, 50 open/close cycles, drag, wallpaper, logout"
+	@echo "  make run-lite           Lite ISO in QEMU, full screen (GTK, virtio-gpu, BIOS)"
+	@echo "  make run-lite-window    the same in a window"
+	@echo "  make run-lite-uefi      the same in full screen with UEFI (OVMF)"
 	@echo "  make check               check the script syntax"
 	@echo "  make i18n                compile the translation catalogues"
 	@echo "  make i18n-check          check translations, keys and placeholders"
@@ -134,6 +140,23 @@ test-lite:
 	@python3 scripts/qemu-lite-test.py --iso out/iso/x86_64/lite/latest.iso \
 		--log out/test-lite.log
 
+test-browser:
+	@python3 scripts/qemu-browser-test.py --iso out/iso/x86_64/lite/latest.iso \
+		--log out/test-browser.log
+
+test-shell:
+	@python3 scripts/qemu-shell-stability-test.py --iso out/iso/x86_64/lite/latest.iso \
+		--log out/test-shell.log
+
+run-lite:
+	@sh scripts/run-lite-qemu.sh
+
+run-lite-window:
+	@sh scripts/run-lite-qemu.sh --window
+
+run-lite-uefi:
+	@sh scripts/run-lite-qemu.sh --uefi
+
 run-uefi: run-x86_64-uefi
 
 run-x86_64-uefi:
@@ -163,6 +186,9 @@ brand:
 
 check:
 	@for f in build/*.sh build/lib/*.sh packages/*/recipe.sh branding/install.sh \
+		scripts/run-lite-qemu.sh overlay/lite/usr/bin/dino \
+		overlay/lite/usr/bin/dino-welcome overlay/lite/usr/bin/dino-terminal \
+		overlay/lite/usr/bin/dino-session overlay/lite/usr/bin/dino-wallpaper \
 		i18n/lib/*.sh i18n/tz/dino-tz installer/lib/*.sh installer/screens/*.sh; do \
 		sh -n "$$f" || { echo "syntax error: $$f"; exit 1; }; \
 	done

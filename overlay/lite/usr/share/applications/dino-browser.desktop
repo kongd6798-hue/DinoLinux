@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Dino Browser
+Name[it]=Dino Browser
+Comment=Light web browser for DinoLinux
+Comment[it]=Browser web leggero per DinoLinux
+Exec=dino-browser %u
+Icon=web-browser
+Terminal=false
+Categories=Network;WebBrowser;
+MimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;application/pdf;
+StartupNotify=true

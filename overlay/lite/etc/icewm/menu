@@ -3,6 +3,7 @@
 # cosi' nessuna voce resta grigia per un'icona mancante.
 
 prog "Terminale" xterm dino-terminal
+prog "Browser" web-browser dino-browser
 prog "File" folder pcmanfm
 prog "Editor" file mousepad
 prog "Immagini" folder gpicview

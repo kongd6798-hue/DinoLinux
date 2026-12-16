@@ -57,6 +57,7 @@ tooling can do on its own.
 | Filesystem | ext4 (installed), squashfs (live) | Reliable on old hardware, low RAM when live. |
 | Network | ifupdown-ng + dhcpcd + wpa_supplicant | No permanent network daemon. |
 | Desktop | IceWM (Lite), Xfce (Desktop) | 80 MB and 400 MB of RAM, with stable X11 on old GPUs. |
+| Browser (Lite) | Dino Browser on WebKitGTK 4.1 + GTK3 | Official browser; WebKit does rendering, JavaScript and network. Measured 193 MB with 1 tab and 281 MB with 5 light tabs in QEMU. |
 | Installer | Shell engine + TUI (dialog) and GUI (yad/GTK3) front ends | Little code, one logic. |
 | Signing | Ed25519, offline master key | Fast, small, verifiable in C. |
 
@@ -87,9 +88,10 @@ format and system tools**. It does not mean rewriting what already works better.
    profile must be **glibc**: two builds, double testing.
    Recommendation: musl everywhere, NVIDIA not officially supported in phases 1-6.
    See `docs/04-desktop.md`.
-2. **32-bit and modern browsers.** Mozilla has reduced and is closing i686 builds; Chromium
-   on 32-bit Linux is not supported. On x86 the reference browser is NetSurf, with Firefox
-   ESR i686 only if builds still exist. This limits the Desktop profile on 32-bit.
+2. **32-bit and modern browsers.** The x86_64 Lite image ships Dino Browser on
+   WebKitGTK 4.1; it has not been built for x86. Mozilla has reduced and is closing
+   i686 builds; Chromium on 32-bit Linux is not supported. On x86 the reference browser
+   is NetSurf until WebKitGTK is tested there. This limits the Desktop profile on 32-bit.
 3. **1 GB of RAM and the modern web do not agree.** With 1 GB: Core and Lite.
    Desktop: 2 GB minimum.
 4. **Without systemd, logind, timers and cgroup delegation are missing.**
@@ -170,7 +172,10 @@ Nothing below is a promise. Each line says what was built, what was tested and h
 | Core console system (musl, s6, udev, network) | Yes | Yes | QEMU BIOS boot, login, DHCP, ping, reboot, poweroff |
 | Lite desktop (X11, IceWM, dino-greeter) | Yes | Yes | QEMU boot, graphical login, desktop, file manager, editor, logout |
 | Lite UI refresh (themes, menu, GTK) | Yes | Yes | Screenshots, RAM measurement, `make test-lite` PASS |
-| Lite desktop shell (`dino-shell`: wallpaper, icons, dock, panel, menu, context menu, settings) | Yes | Yes | QEMU: screenshots of every part, light wallpaper, network terminal, RAM 95 MB, `make test-lite` PASS |
+| Lite desktop shell (`dino-shell`: wallpaper, icons, dock, panel, menu, context menu, settings) | Yes | Yes | QEMU: screenshots of every part, light wallpaper, network terminal, RAM 94 MB, `make test-lite` PASS |
+| Lite polish 3F (fluidity, login icons, terminal welcome, `dino` command, full screen QEMU) | Yes | Yes | QEMU: `make test-lite` PASS, idle CPU 0.00%, 1.0 wakeup/s, boot matrix 4/4 |
+| Dino Browser (Lite, WebKitGTK 4.1 + GTK3) | Yes | Yes | QEMU: `make test-browser` PASS; dock/menu, HTTPS, Wikipedia, GitHub, search, copy/paste, find/zoom, bookmarks, history, download, PDF, five tabs; RAM benchmark vs Firefox ESR and Chromium |
+| Desktop shell stability and fluidity (3F.2) | Yes | Yes | QEMU: `make test-shell` PASS; terminal/FM/editor open-close, multiple windows, 50 cycles, drag/resize, wallpaper, logout/login |
 | Package manager `dino-pkg` | Yes | No | Not tested: no code yet |
 | Installer | Yes | No | Not tested: no code yet |
 | Desktop profile (Xfce) | Yes | No | Not tested |
@@ -194,11 +199,20 @@ are not tracked in git; the release notes quote the measured values.
 | Lite: login screen, wrong password, logout, light theme, Italian, desktop shell, menu, search, context menu, terminal, file manager, settings, network, reboot, poweroff | `make test-lite` | PASS |
 | Lite RAM before/after the UI work | `out/measure-ram.py` | 74 MB used, 72 → 73 processes |
 | Lite desktop shell 3E: RAM in use | `make test-lite` (`free -m`) | 153 MB with `pcmanfm --desktop` → **95 MB** with `dino-shell` |
+| Lite polish 3F: RAM, idle CPU, wakeups | `make test-lite` | **94 MB** RAM, 0.00% idle CPU over 5 s, 1.0 wakeup/s (`dino-shell`) |
+| Lite 3F: `dino` command, `sudo`, terminal welcome | `make test-lite` | PASS |
+| Lite 3F: BIOS/UEFI × standard VGA/virtio-gpu | `scripts/qemu-lite-video-test.py` | PASS (4 configurations) |
+| Dino Browser: integration, HTTPS, Wikipedia, GitHub, search, copy/paste, find/zoom, bookmarks, history, download, PDF, five tabs, RAM | `make test-browser` | PASS |
+| Browser RAM on one benchmark ISO: Dino Browser, Firefox ESR, Chromium (1 and 5 light tabs) | `scripts/qemu-browser-benchmark.py` | Dino 193/281 MB, Firefox 528/592 MB, Chromium 268/311 MB (`free -m`) |
+| Shell stability: open/close terminal, file manager, editor, multiple windows, 50 cycles, drag/resize, wallpaper, logout/login | `make test-shell` | PASS; window drag CPU 0.17% (was 0.99%), no zombies |
 
 Screenshots of the login screen (dark, error, light, Italian, after a logout), the
-Lite desktop, menu, menu search, desktop context menu, light wallpaper, terminal,
-file manager, settings window, network terminal and editor are in `docs/images/`.
-They are real QEMU screen dumps, not mockups.
+Lite desktop, menu, menu search, desktop context menu, light wallpaper, terminal
+with the DinoLinux ASCII welcome, `dino --help`, file manager, settings window,
+network terminal and editor are in `docs/images/`. Dino Browser screenshots
+(homepage, HTTPS, Wikipedia, GitHub, search, find/zoom, bookmarks, history,
+downloads, PDF, five tabs) are in the same folder as `browser-*.png`. They are
+real QEMU screen dumps, not mockups.
 
 Known unverified item: a light band behind windows in one QEMU screenshot. It is
 probably a QEMU redraw artifact, but it has **not** been confirmed on real hardware.
@@ -214,11 +228,21 @@ probably a QEMU redraw artifact, but it has **not** been confirmed on real hardw
 | Boot on 2006 HDD | ≤ 30 s | ≤ 35 s | ≤ 50 s |
 | Architectures | x86, x86_64 | x86, x86_64 | x86, x86_64 (x86: Firefox ESR only) |
 
-Measured on the current Lite build: **95 MB of RAM** inside QEMU with 1 GB of RAM
+Measured on the current Lite build: **94 MB of RAM** inside QEMU with 1 GB of RAM
 (`free -m`), after the desktop shell replaced `pcmanfm --desktop` (153 MB before).
-RAM is inside the 130 MB budget. The process count was last measured at 73 before the
-desktop shell; it was not re-measured in the last run. The budget is 55 processes, so
-that gap remains open. The budget is a target, not a result.
+RAM is inside the 130 MB budget. In the 3F run `dino-shell` used 0.00% idle CPU
+over 5 s and 1.0 voluntary wakeup per second. The process count was last measured
+at 73 before the desktop shell; it was not re-measured in the last run. The budget
+is 55 processes, so that gap remains open. The budget is a target, not a result.
+
+Dino Browser RAM benchmark (same temporary ISO with Firefox ESR and Chromium,
+1536 MB VM, light pages): closed 98 MB; Dino Browser 193 MB with 1 tab and
+281 MB with 5 tabs; Firefox ESR 528/592 MB; Chromium 268/311 MB.
+
+Desktop shell 3F.2 benchmark (QEMU, 1024 MB, 1280x800): idle CPU 0.00% and
+0.9-1.6 wakeups/s; window drag CPU 0.99% -> 0.17% and wakeups 9.8/s -> 5.2/s;
+50 open/close cycles pass with 0.19% CPU and no zombie children. The old shell
+died with `BadWindow` when application windows closed.
 
 ## 10. Build and run
 
@@ -228,18 +252,29 @@ Builds run on a Linux host (Debian or WSL Debian). Windows alone cannot build th
 make rootfs-lite            # Debian + X11 + IceWM rootfs (needs root: debootstrap)
 make iso-lite               # squashfs + initramfs + hybrid ISO
 make test-lite              # QEMU boot, graphical login, screenshots
+make test-browser           # Dino Browser: pages, PDF, downloads, tabs, RAM
+make test-shell             # Dino shell: stability, 50 cycles, drag, logout
 make check                  # script syntax and i18n validation
 ```
 
-The ISO lands in `out/iso/x86_64/lite/`. Run it with:
+The ISO lands in `out/iso/x86_64/lite/`. Run it in QEMU (full screen by default):
 
 ```sh
-qemu-system-x86_64 -m 1024 -cdrom out/iso/x86_64/lite/latest.iso \
-  -enable-kvm -cpu host -vga std
+scripts/run-lite-qemu.sh                 # full screen, GTK, virtio-gpu, BIOS
+scripts/run-lite-qemu.sh --window        # in a window
+scripts/run-lite-qemu.sh --uefi          # UEFI (OVMF)
+scripts/run-lite-qemu.sh --vga std       # standard VGA
+scripts/run-lite-qemu.sh --display sdl   # SDL backend
 ```
 
+In the QEMU window, `Ctrl+Alt+F` toggles full screen and `Ctrl+Alt+G` releases the
+mouse. The equivalent manual option is `-display gtk,full-screen=on` (or
+`sdl,full-screen=on`). The boot matrix (BIOS/UEFI with standard VGA and virtio-gpu)
+is checked by `scripts/qemu-lite-video-test.py`.
+
 Default live credentials: user `dino`, password `Dinol1nux2026`. Change the password
-after the first login.
+after the first login. In a terminal, `dino <command>` runs a command as
+administrator like `sudo` (`dino poweroff`, `dino bash`); `sudo` remains available.
 
 ## 11. Contributing
 

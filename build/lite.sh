@@ -114,13 +114,19 @@ rm -rf "$R/etc/service/getty-tty1" "$R/etc/service/lightdm" \
     "$R/etc/lightdm"
 cp -a "$ROOT/overlay/lite/usr/bin/." "$R/usr/bin/"
 cp -a "$ROOT/overlay/lite/usr/share/xsessions/." "$R/usr/share/xsessions/"
+mkdir -p "$R/usr/share/applications" "$R/usr/share/dino/browser"
+cp -a "$ROOT/overlay/lite/usr/share/applications/." "$R/usr/share/applications/"
+cp -a "$ROOT/overlay/lite/usr/share/dino/browser/." "$R/usr/share/dino/browser/"
+chmod 0644 "$R/usr/share/dino/browser/home.html" \
+    "$R/usr/share/applications/dino-browser.desktop"
 cp "$ROOT/overlay/base/etc/udhcpc/default.script" \
     "$R/etc/udhcpc/default.script"
 cp "$ROOT/overlay/base/etc/sudoers" "$R/etc/sudoers"
 chmod 0755 "$R/usr/sbin/init" "$R"/etc/service/*/run \
     "$R/usr/bin/dino-session" "$R/usr/bin/dino-wallpaper" \
-    "$R/usr/bin/dino-terminal" \
-    "$R/etc/udhcpc/default.script" 2>/dev/null || true
+    "$R/usr/bin/dino-terminal" "$R/usr/bin/dino-welcome" \
+    "$R/usr/bin/dino" "$R/usr/bin/dino-browser" \
+    "$R/etc/dino/terminal.rc" "$R/etc/udhcpc/default.script" 2>/dev/null || true
 
 # /etc is inside the read-only squashfs: resolv.conf must point to
 # /run (tmpfs). init writes the initial value, udhcpc the DHCP DNS.
@@ -159,9 +165,9 @@ command -v "${CC:-gcc}" >/dev/null 2>&1 || \
     die "gcc is needed to build dino-greeter"
 command -v pkg-config >/dev/null 2>&1 || \
     die "pkg-config is needed to build dino-greeter"
-GREETER_CFLAGS=$(pkg-config --cflags cairo pangocairo x11 xext 2>/dev/null) || \
+GREETER_CFLAGS=$(pkg-config --cflags cairo pangocairo x11 2>/dev/null) || \
     die "missing headers: install libcairo2-dev libpango1.0-dev libx11-dev"
-GREETER_LIBS=$(pkg-config --libs cairo pangocairo x11 xext 2>/dev/null) || \
+GREETER_LIBS=$(pkg-config --libs cairo pangocairo x11 2>/dev/null) || \
     die "missing libraries: install libcairo2-dev libpango1.0-dev libx11-dev"
 # shellcheck disable=SC2086
 "${CC:-gcc}" -O2 -o "$R/usr/bin/dino-greeter" \
@@ -171,15 +177,29 @@ chmod 0755 "$R/usr/bin/dino-greeter"
 
 # dino-shell: the dock on the left, the panel at the bottom, the menu.
 log "building dino-shell"
-SHELL_FLAGS=$(pkg-config --cflags cairo pangocairo x11 2>/dev/null) || \
+SHELL_FLAGS=$(pkg-config --cflags cairo pangocairo x11 xext 2>/dev/null) || \
     die "missing headers: install libcairo2-dev libpango1.0-dev libx11-dev"
-SHELL_LIBS=$(pkg-config --libs cairo pangocairo x11 2>/dev/null) || \
+SHELL_LIBS=$(pkg-config --libs cairo pangocairo x11 xext 2>/dev/null) || \
     die "missing libraries: install libcairo2-dev libpango1.0-dev libx11-dev"
 # shellcheck disable=SC2086
 "${CC:-gcc}" -O2 -o "$R/usr/bin/dino-shell" \
     "$ROOT/packages/dino-shell/shell.c" $SHELL_FLAGS $SHELL_LIBS -lm || \
     die "dino-shell did not build"
 chmod 0755 "$R/usr/bin/dino-shell"
+
+# dino-browser: WebKitGTK does the web engine; packages/dino-browser adds the
+# Dino interface and the browser basics. The rootfs carries the same
+# WebKitGTK and GTK 3 libraries as Debian packages.
+log "building dino-browser"
+BROWSER_FLAGS=$(pkg-config --cflags gtk+-3.0 webkit2gtk-4.1 2>/dev/null) || \
+    die "missing headers: install libgtk-3-dev libwebkit2gtk-4.1-dev"
+BROWSER_LIBS=$(pkg-config --libs gtk+-3.0 webkit2gtk-4.1 2>/dev/null) || \
+    die "missing libraries: install libgtk-3-dev libwebkit2gtk-4.1-dev"
+# shellcheck disable=SC2086
+"${CC:-gcc}" -O2 -o "$R/usr/bin/dino-browser" \
+    "$ROOT/packages/dino-browser/browser.c" $BROWSER_FLAGS $BROWSER_LIBS -lm || \
+    die "dino-browser did not build"
+chmod 0755 "$R/usr/bin/dino-browser"
 
 # The shell draws icons from PNG: Cairo has no SVG loader. Rasterise the
 # Dino SVG set once, here on the build host.

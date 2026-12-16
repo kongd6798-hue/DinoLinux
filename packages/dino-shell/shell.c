@@ -5,8 +5,8 @@
  *
  *   - the dock on the left: menu, files, browser, terminal, settings,
  *     the running applications and the power button;
- *   - the panel at the bottom: workspaces, windows, updates, network,
- *     audio, battery and the clock;
+ *   - the panel at the bottom: windows, updates, network, audio, battery
+ *     and the clock;
  *   - the menu: search, applications, recent files, settings, updates
  *     and power.
  *
@@ -23,6 +23,7 @@
 #include <X11/Xatom.h>
 #include <X11/keysym.h>
 #include <X11/cursorfont.h>
+#include <X11/extensions/shape.h>
 #include <cairo/cairo.h>
 #include <cairo/cairo-xlib.h>
 #include <glib-object.h>
@@ -55,6 +56,15 @@
 #define ITEM 44
 #define ITEM_GAP 6
 #define MAX_HITS 192
+
+/* Dirty bits: a change repaints only the window that shows it. */
+#define DIRTY_DOCK 1
+#define DIRTY_PANEL 2
+#define DIRTY_MENU 4
+#define DIRTY_CTX 8
+#define DIRTY_TOAST 16
+#define DIRTY_SETTINGS 32
+#define DIRTY_ALL 63
 
 /* --- palette -------------------------------------------------------------- */
 
@@ -408,6 +418,13 @@ struct recent {
     struct recent *next;
 };
 
+struct client_info {
+    Window win;
+    char title[192];
+    char cls[128];
+    int desktop;
+};
+
 struct shell {
     Display *dpy;
     Window root;
@@ -420,6 +437,7 @@ struct shell {
 
     struct desk_item desk_items[DESK_MAX];
     int desk_n, desk_sel, desk_drag, desk_dirty;
+    int desk_dmg_x, desk_dmg_y, desk_dmg_w, desk_dmg_h;
     double desk_last_click;
     char desk_click_name[192];
     int desk_drag_dx, desk_drag_dy;
@@ -445,6 +463,7 @@ struct shell {
 
     int n_clients;
     Window clients[64];
+    struct client_info cinfo[64];
     Window active;
     int ndesks, cdesk;
     int net_up;
@@ -457,11 +476,34 @@ struct shell {
     struct recent *recents;
 
     double last_tick;
-    int dirty;
+    double status_tick;
+    unsigned dirty;
     int running_since;
 };
 
 static struct shell sh;
+
+/* --- X errors and child processes ---------------------------------------- */
+
+/* A client window can disappear between the _NET_CLIENT_LIST update and the
+ * property query. Xlib exits on BadWindow by default: ignore transient errors
+ * so a closing application cannot terminate the desktop shell. */
+static int x_error_handler(Display *dpy, XErrorEvent *ev)
+{
+    (void)dpy;
+    if (ev->error_code != BadWindow && ev->error_code != BadDrawable &&
+        ev->error_code != BadMatch && ev->error_code != BadPixmap)
+        fprintf(stderr, "dino-shell: X error %d, request %d, resource 0x%lx\n",
+                ev->error_code, ev->request_code, ev->resourceid);
+    return 0;
+}
+
+static void reap_children(int sig)
+{
+    (void)sig;
+    while (waitpid(-1, NULL, WNOHANG) > 0)
+        ;
+}
 
 static double now_ms(void)
 {
@@ -473,21 +515,53 @@ static double now_ms(void)
 
 /* --- text ----------------------------------------------------------------- */
 
+/* Font descriptions are reused: painting no longer allocates a new one for
+ * every label of every repaint. */
+struct font_cache {
+    double size;
+    int weight;
+    PangoFontDescription *fd;
+};
+
+static struct font_cache fonts[64];
+static int n_fonts;
+
+static PangoFontDescription *font_desc(double size, int weight)
+{
+    for (int i = 0; i < n_fonts; i++)
+        if (fonts[i].size == size && fonts[i].weight == weight)
+            return fonts[i].fd;
+    if (n_fonts < (int)(sizeof fonts / sizeof fonts[0])) {
+        PangoFontDescription *fd = pango_font_description_new();
+
+        pango_font_description_set_family(fd, "DejaVu Sans");
+        pango_font_description_set_absolute_size(fd, size * PANGO_SCALE);
+        pango_font_description_set_weight(fd, weight);
+        fonts[n_fonts].size = size;
+        fonts[n_fonts].weight = weight;
+        fonts[n_fonts].fd = fd;
+        n_fonts++;
+        return fd;
+    }
+    return fonts[0].fd;
+}
+
 static void draw_text(cairo_t *cr, double size, int weight, double spacing,
                       struct rgba color, double x, double y, double w, int align,
                       const char *text)
 {
     PangoLayout *layout = pango_cairo_create_layout(cr);
-    PangoFontDescription *fd = pango_font_description_new();
-    PangoAttrList *attrs = pango_attr_list_new();
+    PangoFontDescription *fd = font_desc(size, weight);
+    PangoAttrList *attrs = NULL;
 
-    pango_font_description_set_family(fd, "DejaVu Sans");
-    pango_font_description_set_absolute_size(fd, size * PANGO_SCALE);
-    pango_font_description_set_weight(fd, weight);
     pango_layout_set_font_description(layout, fd);
-    pango_attr_list_insert(attrs,
-                           pango_attr_letter_spacing_new((int)(spacing * PANGO_SCALE)));
-    pango_layout_set_attributes(layout, attrs);
+    if (spacing != 0) {
+        attrs = pango_attr_list_new();
+        pango_attr_list_insert(
+            attrs,
+            pango_attr_letter_spacing_new((int)(spacing * PANGO_SCALE)));
+        pango_layout_set_attributes(layout, attrs);
+    }
     pango_layout_set_width(layout, (int)(w * PANGO_SCALE));
     pango_layout_set_alignment(layout, align == 1   ? PANGO_ALIGN_CENTER
                                        : align == 2 ? PANGO_ALIGN_RIGHT
@@ -498,8 +572,8 @@ static void draw_text(cairo_t *cr, double size, int weight, double spacing,
     cairo_move_to(cr, x, y);
     pango_cairo_show_layout(cr, layout);
 
-    pango_font_description_free(fd);
-    pango_attr_list_unref(attrs);
+    if (attrs)
+        pango_attr_list_unref(attrs);
     g_object_unref(layout);
 }
 
@@ -574,17 +648,47 @@ static void draw_icon(cairo_t *cr, const char *name, double x, double y,
 
 /* --- EWMH ----------------------------------------------------------------- */
 
-static void refresh_clients(void)
+/* Atoms are interned once: the old code asked the X server on every draw. */
+static Atom atom_client_list, atom_active_window, atom_current_desktop;
+static Atom atom_num_desktops, atom_type, atom_type_desktop, atom_type_dock;
+static Atom atom_cm_close, atom_strut;
+
+static void atoms_init(void)
 {
-    Atom a = XInternAtom(sh.dpy, "_NET_CLIENT_LIST", False);
+    atom_client_list = XInternAtom(sh.dpy, "_NET_CLIENT_LIST", False);
+    atom_active_window = XInternAtom(sh.dpy, "_NET_ACTIVE_WINDOW", False);
+    atom_current_desktop = XInternAtom(sh.dpy, "_NET_CURRENT_DESKTOP", False);
+    atom_num_desktops = XInternAtom(sh.dpy, "_NET_NUMBER_OF_DESKTOPS", False);
+    atom_type = XInternAtom(sh.dpy, "_NET_WM_WINDOW_TYPE", False);
+    atom_type_desktop = XInternAtom(sh.dpy, "_NET_WM_WINDOW_TYPE_DESKTOP", False);
+    atom_type_dock = XInternAtom(sh.dpy, "_NET_WM_WINDOW_TYPE_DOCK", False);
+    atom_cm_close = XInternAtom(sh.dpy, "_NET_CLOSE_WINDOW", False);
+    atom_strut = XInternAtom(sh.dpy, "_NET_WM_STRUT_PARTIAL", False);
+}
+
+static void window_name(Window w, char *out, size_t len);
+static int is_desktop_window(Window w);
+static void window_class(Window w, char *out, size_t len);
+
+/* refresh_clients - read the client list and cache name, class and type once.
+ * Drawing never talks to the X server for another client again.
+ * Returns 1 when something the shell shows has changed. */
+static int refresh_clients(void)
+{
+    struct client_info old[64];
+    int old_n = sh.n_clients, old_cdesk = sh.cdesk, old_ndesks = sh.ndesks;
+    Window old_active = sh.active;
     Atom type;
     int format;
     unsigned long n = 0, after = 0;
     unsigned char *data = NULL;
 
+    memcpy(old, sh.cinfo, sizeof old);
+
     sh.n_clients = 0;
-    if (XGetWindowProperty(sh.dpy, sh.root, a, 0, 64, False, XA_WINDOW, &type,
-                           &format, &n, &after, &data) == Success &&
+    if (XGetWindowProperty(sh.dpy, sh.root, atom_client_list, 0, 64, False,
+                           XA_WINDOW, &type, &format, &n, &after,
+                           &data) == Success &&
         data) {
         sh.n_clients = (int)n;
         if (sh.n_clients > 64)
@@ -593,39 +697,90 @@ static void refresh_clients(void)
         XFree(data);
     }
 
-    a = XInternAtom(sh.dpy, "_NET_ACTIVE_WINDOW", False);
+    sh.active = 0;
     data = NULL;
-    if (XGetWindowProperty(sh.dpy, sh.root, a, 0, 1, False, XA_WINDOW, &type,
-                           &format, &n, &after, &data) == Success &&
+    if (XGetWindowProperty(sh.dpy, sh.root, atom_active_window, 0, 1, False,
+                           XA_WINDOW, &type, &format, &n, &after,
+                           &data) == Success &&
         data) {
         if (n >= 1)
             memcpy(&sh.active, data, sizeof(Window));
         XFree(data);
     }
 
-    a = XInternAtom(sh.dpy, "_NET_CURRENT_DESKTOP", False);
+    sh.cdesk = 0;
     data = NULL;
-    if (XGetWindowProperty(sh.dpy, sh.root, a, 0, 1, False, XA_CARDINAL, &type,
-                           &format, &n, &after, &data) == Success &&
+    if (XGetWindowProperty(sh.dpy, sh.root, atom_current_desktop, 0, 1, False,
+                           XA_CARDINAL, &type, &format, &n, &after,
+                           &data) == Success &&
         data) {
         if (n >= 1)
             sh.cdesk = (int)*(unsigned long *)data;
         XFree(data);
     }
 
-    a = XInternAtom(sh.dpy, "_NET_NUMBER_OF_DESKTOPS", False);
+    sh.ndesks = 1;
     data = NULL;
-    if (XGetWindowProperty(sh.dpy, sh.root, a, 0, 1, False, XA_CARDINAL, &type,
-                           &format, &n, &after, &data) == Success &&
+    if (XGetWindowProperty(sh.dpy, sh.root, atom_num_desktops, 0, 1, False,
+                           XA_CARDINAL, &type, &format, &n, &after,
+                           &data) == Success &&
         data) {
         if (n >= 1)
             sh.ndesks = (int)*(unsigned long *)data;
         XFree(data);
-    } else {
-        sh.ndesks = 4;
     }
     if (sh.ndesks <= 0)
-        sh.ndesks = 4;
+        sh.ndesks = 1;
+
+    /* Reuse the cached title, class and type for windows already known. Only
+     * a new window needs synchronous X queries. A closing window can vanish
+     * during the query; the X error handler ignores that BadWindow. */
+    for (int i = 0; i < sh.n_clients; i++) {
+        Window w = sh.clients[i];
+        struct client_info *ci = &sh.cinfo[i];
+        int cached = -1;
+
+        for (int j = 0; j < old_n; j++) {
+            if (old[j].win == w) {
+                cached = j;
+                break;
+            }
+        }
+        if (cached >= 0) {
+            *ci = old[cached];
+            ci->win = w;
+            continue;
+        }
+        memset(ci, 0, sizeof *ci);
+        ci->win = w;
+        ci->desktop = is_desktop_window(w);
+        window_name(w, ci->title, sizeof ci->title);
+        if (!ci->desktop && strcmp(ci->title, "Desktop") != 0)
+            window_class(w, ci->cls, sizeof ci->cls);
+    }
+
+    /* Keep the title of the active window current (tabs, editors). */
+    if (sh.active) {
+        for (int i = 0; i < sh.n_clients; i++) {
+            if (sh.clients[i] == sh.active) {
+                window_name(sh.active, sh.cinfo[i].title,
+                            sizeof sh.cinfo[i].title);
+                break;
+            }
+        }
+    }
+
+    if (sh.n_clients != old_n || sh.active != old_active ||
+        sh.cdesk != old_cdesk || sh.ndesks != old_ndesks)
+        return 1;
+    for (int i = 0; i < sh.n_clients; i++) {
+        if (sh.cinfo[i].win != old[i].win ||
+            sh.cinfo[i].desktop != old[i].desktop ||
+            strcmp(sh.cinfo[i].title, old[i].title) != 0 ||
+            strcmp(sh.cinfo[i].cls, old[i].cls) != 0)
+            return 1;
+    }
+    return 0;
 }
 
 static void window_name(Window w, char *out, size_t len)
@@ -651,22 +806,19 @@ static void window_name(Window w, char *out, size_t len)
 /* is_desktop_window - the pcmanfm background or a dock: not an app. */
 static int is_desktop_window(Window w)
 {
-    Atom prop = XInternAtom(sh.dpy, "_NET_WM_WINDOW_TYPE", False);
-    Atom desk = XInternAtom(sh.dpy, "_NET_WM_WINDOW_TYPE_DESKTOP", False);
-    Atom dock = XInternAtom(sh.dpy, "_NET_WM_WINDOW_TYPE_DOCK", False);
     Atom type;
     int format, found = 0;
     unsigned long n = 0, after = 0;
     unsigned char *data = NULL;
 
-    if (XGetWindowProperty(sh.dpy, w, prop, 0, 8, False, XA_ATOM, &type,
+    if (XGetWindowProperty(sh.dpy, w, atom_type, 0, 8, False, XA_ATOM, &type,
                            &format, &n, &after, &data) != Success || !data)
         return 0;
     {
         Atom *atoms = (Atom *)data;
 
         for (unsigned long i = 0; i < n; i++)
-            if (atoms[i] == desk || atoms[i] == dock)
+            if (atoms[i] == atom_type_desktop || atoms[i] == atom_type_dock)
                 found = 1;
     }
     XFree(data);
@@ -685,14 +837,6 @@ static void window_class(Window w, char *out, size_t len)
         if (hint.res_class)
             XFree(hint.res_class);
     }
-    {
-        /* A file manager window on the desktop is not an application. */
-        char name[192];
-
-        window_name(w, name, sizeof name);
-        if (!strcmp(name, "Desktop"))
-            out[0] = '\0';
-    }
 }
 
 static void activate_window(Window w)
@@ -702,7 +846,7 @@ static void activate_window(Window w)
     memset(&ev, 0, sizeof ev);
     ev.xclient.type = ClientMessage;
     ev.xclient.window = w;
-    ev.xclient.message_type = XInternAtom(sh.dpy, "_NET_ACTIVE_WINDOW", False);
+    ev.xclient.message_type = atom_active_window;
     ev.xclient.format = 32;
     ev.xclient.data.l[0] = 2;
     ev.xclient.data.l[1] = CurrentTime;
@@ -719,7 +863,7 @@ static void close_window(Window w)
     memset(&ev, 0, sizeof ev);
     ev.xclient.type = ClientMessage;
     ev.xclient.window = w;
-    ev.xclient.message_type = XInternAtom(sh.dpy, "_NET_CLOSE_WINDOW", False);
+    ev.xclient.message_type = atom_cm_close;
     ev.xclient.format = 32;
     ev.xclient.data.l[0] = CurrentTime;
     ev.xclient.data.l[1] = 2;
@@ -737,7 +881,7 @@ static void switch_desktop(int n)
     memset(&ev, 0, sizeof ev);
     ev.xclient.type = ClientMessage;
     ev.xclient.window = sh.root;
-    ev.xclient.message_type = XInternAtom(sh.dpy, "_NET_CURRENT_DESKTOP", False);
+    ev.xclient.message_type = atom_current_desktop;
     ev.xclient.format = 32;
     ev.xclient.data.l[0] = (long)n;
     ev.xclient.data.l[1] = CurrentTime;
@@ -1042,7 +1186,7 @@ struct dock_item {
 static const struct dock_item dock_items[] = {
     { ID_MENU, "dinolinux", "Menu" },
     { ID_FILES, "folder", "Files" },
-    { ID_BROWSER, "package-x-generic", "Browser" },
+    { ID_BROWSER, "web-browser", "Browser" },
     { ID_TERMINAL, "utilities-terminal", "Terminal" },
     { ID_SETTINGS, "preferences-system", "Settings" },
     { ID_POWER, "system-shutdown", "Power" }
@@ -1071,10 +1215,9 @@ static int hit_find(struct win *w, int x, int y)
 static Window running_client(const char *cls)
 {
     for (int i = 0; i < sh.n_clients; i++) {
-        char wc[128];
-
-        window_class(sh.clients[i], wc, sizeof wc);
-        if (!strcasecmp(wc, cls))
+        if (sh.cinfo[i].desktop || !sh.cinfo[i].cls[0])
+            continue;
+        if (!strcasecmp(sh.cinfo[i].cls, cls))
             return sh.clients[i];
     }
     return 0;
@@ -1083,28 +1226,26 @@ static Window running_client(const char *cls)
 static void draw_dock(cairo_t *cr)
 {
     int pinned = (int)(sizeof dock_items / sizeof dock_items[0]);
-    int running_ids[8];
     Window running_win[8];
-    int running_icons[8];
+    int running_idx[8];
     int nr = 0;
     double h, y;
     struct rect r;
 
     /* Running applications: not the pinned ones. */
     for (int i = 0; i < sh.n_clients && nr < 4; i++) {
-        char wc[128];
+        const char *wc = sh.cinfo[i].cls;
 
-        window_class(sh.clients[i], wc, sizeof wc);
-        if (!wc[0] || is_desktop_window(sh.clients[i]))
+        if (!wc[0] || sh.cinfo[i].desktop)
             continue;
         if (running_client(wc) != sh.clients[i])
             continue;
         if (!strcasecmp(wc, "pcmanfm") || !strcasecmp(wc, "XTerm") ||
-            !strcasecmp(wc, "Mousepad") || !strcasecmp(wc, "Gpicview"))
+            !strcasecmp(wc, "Mousepad") || !strcasecmp(wc, "Gpicview") ||
+            !strcasecmp(wc, "dino-browser"))
             continue; /* already in the dock or not an application */
         running_win[nr] = sh.clients[i];
-        running_ids[nr] = ID_RUNNING;
-        running_icons[nr] = 1;
+        running_idx[nr] = i;
         nr++;
     }
 
@@ -1139,6 +1280,8 @@ static void draw_dock(cairo_t *cr)
 
         if (dock_items[i].id == ID_FILES)
             w = running_client("pcmanfm");
+        else if (dock_items[i].id == ID_BROWSER)
+            w = running_client("dino-browser");
         else if (dock_items[i].id == ID_TERMINAL)
             w = running_client("XTerm");
         if (w && w == sh.active)
@@ -1174,8 +1317,8 @@ static void draw_dock(cairo_t *cr)
         for (int i = 0; i < nr; i++) {
             char title[128], cls[128];
 
-            window_name(running_win[i], title, sizeof title);
-            window_class(running_win[i], cls, sizeof cls);
+            copy_str(title, sizeof title, sh.cinfo[running_idx[i]].title);
+            copy_str(cls, sizeof cls, sh.cinfo[running_idx[i]].cls);
             r = (struct rect){ 7, y + i * (ITEM + ITEM_GAP), ITEM, ITEM };
             if (sh.hot == ID_RUNNING + i) {
                 rounded_rect(cr, r.x - 2, r.y - 2, r.w + 4, r.h + 4, 13);
@@ -1193,8 +1336,6 @@ static void draw_dock(cairo_t *cr)
             snprintf(sh.dock.hits[sh.dock.nhits - 1].arg,
                      sizeof sh.dock.hits[0].arg, "%lu",
                      (unsigned long)running_win[i]);
-            (void)running_ids;
-            (void)running_icons;
         }
     }
 }
@@ -1276,7 +1417,7 @@ static void draw_panel(cairo_t *cr)
         cairo_pattern_destroy(g);
     }
 
-    for (int i = 0; i < sh.ndesks && i < 8; i++) {
+    for (int i = 0; i < sh.ndesks && i < 8 && sh.ndesks > 1; i++) {
         rounded_rect(cr, x, y + 8, 26, 18, 9);
         set_color(cr, i == sh.cdesk ? col("#E8A33D", 0.95)
                                     : col("#F4F1EA", 0.07));
@@ -1295,17 +1436,18 @@ static void draw_panel(cairo_t *cr)
                  sizeof sh.panel.hits[0].arg, "%d", i);
         x += 30;
     }
-    x += 10;
+    if (sh.ndesks > 1)
+        x += 10;
 
     for (int i = 0; i < sh.n_clients && x + 152 < pw - 300; i++) {
         char title[192], cls[128];
         struct rect r = { x, y + 5, 148, 24 };
         int active = sh.clients[i] == sh.active;
 
-        if (is_desktop_window(sh.clients[i]))
+        if (sh.cinfo[i].desktop)
             continue;
-        window_name(sh.clients[i], title, sizeof title);
-        window_class(sh.clients[i], cls, sizeof cls);
+        copy_str(title, sizeof title, sh.cinfo[i].title);
+        copy_str(cls, sizeof cls, sh.cinfo[i].cls);
         if (!title[0])
             copy_str(title, sizeof title, cls[0] ? cls : "Window");
         rounded_rect(cr, r.x, r.y, r.w, r.h, 8);
@@ -1481,27 +1623,32 @@ static int menu_empty(void)
 
 static void draw_ctx(cairo_t *cr)
 {
-    double h = 10 + sh.ctx_n * 28 + 8;
+    double w = sh.ctx.w, h = 8 + sh.ctx_n * 36 + 8;
 
-    rounded_rect(cr, 1, 1, sh.ctx.w - 2, h - 2, 10);
-    set_color(cr, col("#0B0F14", 0.98));
+    rounded_rect(cr, 0, 0, w, h, 16);
+    set_color(cr, col("#0B0F14", 0.97));
     cairo_fill_preserve(cr);
     set_color(cr, col("#2A323D", 1));
     cairo_set_line_width(cr, 1);
     cairo_stroke(cr);
 
     for (int i = 0; i < sh.ctx_n; i++) {
-        double y = 6 + i * 28;
+        double y = 8 + i * 36;
+        int sel = i == sh.ctx_sel;
 
-        if (i == sh.ctx_sel) {
-            rounded_rect(cr, 5, y - 2, sh.ctx.w - 10, 26, 6);
+        if (sel) {
+            /* Same look as the dock: glass pill and amber active bar. */
+            rounded_rect(cr, 8, y, w - 16, 32, 10);
             set_color(cr, col("#F4F1EA", 0.10));
             cairo_fill(cr);
+            rounded_rect(cr, 14, y + 8, 3, 16, 1.5);
+            set_color(cr, col("#E8A33D", 0.95));
+            cairo_fill(cr);
         }
-        draw_text(cr, 11, PANGO_WEIGHT_NORMAL, 0.2, col("#D7DCE4", 0.96), 14,
-                  y + 2, sh.ctx.w - 24, 0, sh.ctx_items[i]);
-        hit_add(&sh.ctx, (struct rect){ 5, y - 2, sh.ctx.w - 10, 26 }, ID_CTX,
-                "");
+        draw_text(cr, 11.5, sel ? PANGO_WEIGHT_BOLD : PANGO_WEIGHT_NORMAL, 0.2,
+                  sel ? col("#F4F1EA", 1) : col("#D7DCE4", 0.92), 26, y + 8,
+                  w - 44, 0, sh.ctx_items[i]);
+        hit_add(&sh.ctx, (struct rect){ 8, y, w - 16, 32 }, ID_CTX, "");
         sh.ctx.hits[sh.ctx.nhits - 1].arg[0] = (char)('0' + i);
         sh.ctx.hits[sh.ctx.nhits - 1].arg[1] = '\0';
     }
@@ -1535,6 +1682,57 @@ static const char *desk_dir(void)
 static void desk_path(const char *name, char *out, size_t len)
 {
     snprintf(out, len, "%s/%s", desk_dir(), name);
+}
+
+/* Track the damaged rectangle of the desktop. A window that closes or moves
+ * exposes only a region, and an icon drag touches two cells: repainting just
+ * that area avoids a full 1280x800 wallpaper paint on every event. */
+static void desk_damage(int x, int y, int w, int h)
+{
+    int x1, y1, x2, y2;
+
+    if (x < 0) {
+        w += x;
+        x = 0;
+    }
+    if (y < 0) {
+        h += y;
+        y = 0;
+    }
+    if (x + w > sh.W)
+        w = sh.W - x;
+    if (y + h > sh.H)
+        h = sh.H - y;
+    if (w <= 0 || h <= 0)
+        return;
+    if (sh.desk_dmg_w <= 0 || sh.desk_dmg_h <= 0) {
+        sh.desk_dmg_x = x;
+        sh.desk_dmg_y = y;
+        sh.desk_dmg_w = w;
+        sh.desk_dmg_h = h;
+        return;
+    }
+    x1 = sh.desk_dmg_x < x ? sh.desk_dmg_x : x;
+    y1 = sh.desk_dmg_y < y ? sh.desk_dmg_y : y;
+    x2 = sh.desk_dmg_x + sh.desk_dmg_w > x + w
+             ? sh.desk_dmg_x + sh.desk_dmg_w
+             : x + w;
+    y2 = sh.desk_dmg_y + sh.desk_dmg_h > y + h
+             ? sh.desk_dmg_y + sh.desk_dmg_h
+             : y + h;
+    sh.desk_dmg_x = x1;
+    sh.desk_dmg_y = y1;
+    sh.desk_dmg_w = x2 - x1;
+    sh.desk_dmg_h = y2 - y1;
+}
+
+static void desk_damage_all(void)
+{
+    sh.desk_dmg_x = 0;
+    sh.desk_dmg_y = 0;
+    sh.desk_dmg_w = sh.W;
+    sh.desk_dmg_h = sh.H;
+    sh.desk_dirty = 1;
 }
 
 static int item_cmp(const void *a, const void *b)
@@ -1599,7 +1797,7 @@ static void desk_load(void)
         }
         slot++;
     }
-    sh.desk_dirty = 1;
+    desk_damage_all();
 }
 
 static void desk_save(void)
@@ -1721,7 +1919,7 @@ static void wall_reload(void)
         if (png)
             cairo_surface_destroy(png);
     }
-    sh.desk_dirty = 1;
+    desk_damage_all();
 }
 
 /* wall_check - dino-wallpaper changes ~/.config/dino/wallpaper; the shell
@@ -1747,7 +1945,6 @@ static void wall_check(void)
                     mt.tv_nsec == sh.wall_mtime.tv_nsec)))
         return;
     wall_reload();
-    sh.dirty = 1;
 }
 
 static void wall_set(const char *choice)
@@ -1811,7 +2008,6 @@ static void desk_new_folder(void)
             break;
     }
     desk_load();
-    sh.dirty = 1;
 }
 
 static void desk_trash(const char *name)
@@ -1832,7 +2028,6 @@ static void desk_trash(const char *name)
         launch(cmd);
     }
     desk_load();
-    sh.dirty = 1;
 }
 
 static void desk_move_into(const char *name, const char *target)
@@ -1849,7 +2044,6 @@ static void desk_move_into(const char *name, const char *target)
         launch(cmd);
     }
     desk_load();
-    sh.dirty = 1;
 }
 
 static int desk_item_at(double x, double y, int skip)
@@ -2032,10 +2226,9 @@ static Window make_window(int x, int y, int w, int h, int override)
 
 static void set_type(Window w, const char *type)
 {
-    Atom a = XInternAtom(sh.dpy, "_NET_WM_WINDOW_TYPE", False);
     Atom t = XInternAtom(sh.dpy, type, False);
 
-    XChangeProperty(sh.dpy, w, a, XA_ATOM, 32, PropModeReplace,
+    XChangeProperty(sh.dpy, w, atom_type, XA_ATOM, 32, PropModeReplace,
                     (unsigned char *)&t, 1);
 }
 
@@ -2043,7 +2236,6 @@ static void set_strut(Window w, long left, long right, long top, long bottom,
                       long y1, long y2)
 {
     long data[12];
-    Atom a = XInternAtom(sh.dpy, "_NET_WM_STRUT_PARTIAL", False);
 
     data[0] = left;
     data[1] = right;
@@ -2057,7 +2249,7 @@ static void set_strut(Window w, long left, long right, long top, long bottom,
     data[9] = left || right ? y2 : 0;
     data[10] = left || right ? 0 : y1;
     data[11] = left || right ? 0 : y2;
-    XChangeProperty(sh.dpy, w, a, XA_CARDINAL, 32, PropModeReplace,
+    XChangeProperty(sh.dpy, w, atom_strut, XA_CARDINAL, 32, PropModeReplace,
                     (unsigned char *)data, 12);
 }
 
@@ -2126,7 +2318,7 @@ static void show_menu(void)
     sh.menu_open = 1;
     sh.query[0] = '\0';
     sh.sel = 0;
-    sh.dirty = 1;
+    sh.dirty |= DIRTY_MENU;
 }
 
 static void hide_menu(void)
@@ -2137,7 +2329,43 @@ static void hide_menu(void)
     XDestroyWindow(sh.dpy, sh.menu.win);
     sh.menu_open = 0;
     sh.menu.mapped = 0;
-    sh.dirty = 1;
+    sh.dirty &= ~DIRTY_MENU;
+}
+
+/* set_round_shape - clip a window to a rounded rectangle with XShape, so
+ * the corners of the popup menus are really round on a plain X server. */
+static void set_round_shape(Window w, int width, int height, int r)
+{
+    static int ready = -1;
+    static int ev_base, err_base;
+    XRectangle rects[65];
+    int n = 0;
+
+    if (ready < 0)
+        ready = XShapeQueryExtension(sh.dpy, &ev_base, &err_base);
+    if (!ready)
+        return;
+    if (r * 2 > width)
+        r = width / 2;
+    if (r * 2 > height)
+        r = height / 2;
+    if (r < 1 || r > 30)
+        return;
+    for (int y = 0; y < r; y++) {
+        double dy = r - (y + 0.5);
+        int in = (int)(r - sqrt(r * r - dy * dy) + 0.5);
+
+        if (in < 0)
+            in = 0;
+        rects[n++] = (XRectangle){ (short)in, (short)y,
+                                   (unsigned short)(width - 2 * in), 1 };
+        rects[n++] = (XRectangle){ (short)in, (short)(height - 1 - y),
+                                   (unsigned short)(width - 2 * in), 1 };
+    }
+    rects[n++] = (XRectangle){ 0, (short)r, (unsigned short)width,
+                               (unsigned short)(height - 2 * r) };
+    XShapeCombineRectangles(sh.dpy, w, ShapeBounding, 0, 0, rects, n,
+                            ShapeSet, Unsorted);
 }
 
 static void show_ctx(int x, int y, const char *const *items, int n)
@@ -2150,18 +2378,21 @@ static void show_ctx(int x, int y, const char *const *items, int n)
     }
     sh.ctx_n = n > 6 ? 6 : n;
     sh.ctx_sel = -1;
-    sh.ctx.w = 220;
+    sh.ctx.w = 236;
     for (int i = 0; i < sh.ctx_n; i++)
         copy_str(sh.ctx_items[i], sizeof sh.ctx_items[i], items[i]);
-    h = 10 + sh.ctx_n * 28 + 8;
+    h = 8 + sh.ctx_n * 36 + 8;
     sh.ctx.h = (int)h;
-    if (x + 220 > sh.W)
-        x = (int)(sh.W - 224);
-    if (y + h > sh.H)
+    if (x + sh.ctx.w + 4 > sh.W)
+        x = sh.W - sh.ctx.w - 4;
+    if (y + h + 4 > sh.H)
         y = (int)(sh.H - h - 4);
+    if (x < 4)
+        x = 4;
     if (y < 4)
         y = 4;
-    sh.ctx.win = make_window(x, y, 220, (int)h, 1);
+    sh.ctx.win = make_window(x, y, sh.ctx.w, (int)h, 1);
+    set_round_shape(sh.ctx.win, sh.ctx.w, sh.ctx.h, 16);
     set_type(sh.ctx.win, "_NET_WM_WINDOW_TYPE_POPUP_MENU");
     XStoreName(sh.dpy, sh.ctx.win, "DinoLinux context menu");
     XSelectInput(sh.dpy, sh.ctx.win, ExposureMask | ButtonPressMask |
@@ -2171,7 +2402,7 @@ static void show_ctx(int x, int y, const char *const *items, int n)
                  ButtonPressMask | PointerMotionMask, GrabModeAsync,
                  GrabModeAsync, None, None, CurrentTime);
     sh.ctx_open = 1;
-    sh.dirty = 1;
+    sh.dirty |= DIRTY_CTX;
 }
 
 static void hide_ctx(void)
@@ -2181,7 +2412,7 @@ static void hide_ctx(void)
     XUngrabPointer(sh.dpy, CurrentTime);
     XDestroyWindow(sh.dpy, sh.ctx.win);
     sh.ctx_open = 0;
-    sh.dirty = 1;
+    sh.dirty &= ~DIRTY_CTX;
 }
 
 static void show_settings(void)
@@ -2201,7 +2432,7 @@ static void show_settings(void)
                  ExposureMask | ButtonPressMask | PointerMotionMask);
     XMapRaised(sh.dpy, sh.settings.win);
     sh.settings_open = 1;
-    sh.dirty = 1;
+    sh.dirty |= DIRTY_SETTINGS;
 }
 
 static void hide_settings(void)
@@ -2210,7 +2441,7 @@ static void hide_settings(void)
         return;
     XDestroyWindow(sh.dpy, sh.settings.win);
     sh.settings_open = 0;
-    sh.dirty = 1;
+    sh.dirty &= ~DIRTY_SETTINGS;
 }
 
 static void show_toast(void)
@@ -2230,7 +2461,7 @@ static void show_toast(void)
     sh.toast.mapped = 1;
     XMoveWindow(sh.dpy, sh.toast.win, DOCK_W + 8, sh.H - PANEL_H - 52);
     XMapRaised(sh.dpy, sh.toast.win);
-    sh.dirty = 1;
+    sh.dirty |= DIRTY_TOAST;
 }
 
 static void hide_toast(void)
@@ -2239,7 +2470,7 @@ static void hide_toast(void)
         XDestroyWindow(sh.dpy, sh.toast.win);
         sh.toast.win = 0;
         sh.toast.mapped = 0;
-        sh.dirty = 1;
+        sh.dirty &= ~DIRTY_TOAST;
     }
 }
 
@@ -2300,12 +2531,17 @@ static void render_to(cairo_t *cr, int what)
     }
 }
 
-static void paint_window(struct win *w, int what)
+static void paint_window_rect(struct win *w, int what, int x, int y, int cw,
+                              int ch)
 {
     cairo_surface_t *xs = cairo_xlib_surface_create(
         sh.dpy, w->win, DefaultVisual(sh.dpy, sh.screen), w->w, w->h);
     cairo_t *cr = cairo_create(xs);
 
+    if (cw > 0 && ch > 0) {
+        cairo_rectangle(cr, x, y, cw, ch);
+        cairo_clip(cr);
+    }
     w->nhits = 0;
     render_to(cr, what);
     cairo_destroy(cr);
@@ -2314,27 +2550,47 @@ static void paint_window(struct win *w, int what)
     XFlush(sh.dpy);
 }
 
+static void paint_window(struct win *w, int what)
+{
+    paint_window_rect(w, what, 0, 0, 0, 0);
+}
+
 static void redraw(void)
 {
+    unsigned dirty;
+
+    if (sh.toast.mapped && now_ms() >= sh.toast_until)
+        hide_toast();
+    dirty = sh.dirty;
+    sh.dirty = 0;
+
     if (sh.desk.mapped && sh.desk_dirty) {
-        paint_window(&sh.desk, 6);
+        int x = sh.desk_dmg_x, y = sh.desk_dmg_y;
+        int w = sh.desk_dmg_w, h = sh.desk_dmg_h;
+
+        if (w <= 0 || h <= 0) {
+            x = 0;
+            y = 0;
+            w = sh.desk.w;
+            h = sh.desk.h;
+        }
+        paint_window_rect(&sh.desk, 6, x, y, w, h);
+        sh.desk_dmg_w = 0;
+        sh.desk_dmg_h = 0;
         sh.desk_dirty = 0;
     }
-    if (sh.dock.mapped)
+    if (sh.dock.mapped && (dirty & DIRTY_DOCK))
         paint_window(&sh.dock, 0);
-    if (sh.panel.mapped)
+    if (sh.panel.mapped && (dirty & DIRTY_PANEL))
         paint_window(&sh.panel, 1);
-    if (sh.menu_open)
+    if (sh.menu_open && (dirty & DIRTY_MENU))
         paint_window(&sh.menu, 2);
-    if (sh.ctx_open)
+    if (sh.ctx_open && (dirty & DIRTY_CTX))
         paint_window(&sh.ctx, 3);
-    if (sh.toast.mapped && now_ms() < sh.toast_until)
+    if (sh.toast.mapped && (dirty & DIRTY_TOAST))
         paint_window(&sh.toast, 4);
-    else if (sh.toast.mapped && now_ms() >= sh.toast_until)
-        hide_toast();
-    if (sh.settings_open)
+    if (sh.settings_open && (dirty & DIRTY_SETTINGS))
         paint_window(&sh.settings, 5);
-    sh.dirty = 0;
 }
 
 /* --- actions -------------------------------------------------------------- */
@@ -2360,7 +2616,7 @@ static void dock_action(int id, const char *arg)
         launch("pcmanfm");
         break;
     case ID_BROWSER:
-        toast(text_not_available);
+        launch("dino-browser");
         break;
     case ID_TERMINAL:
         launch("dino-terminal");
@@ -2375,10 +2631,8 @@ static void dock_action(int id, const char *arg)
         if (arg && arg[0]) {
             Window w = (Window)strtoul(arg, NULL, 10);
 
-            if (w) {
+            if (w)
                 activate_window(w);
-                sh.dirty = 1;
-            }
         }
         break;
     default:
@@ -2470,15 +2724,13 @@ static void desk_click(XButtonEvent *ev)
             sh.ctx_actions[3] = 43;
             show_ctx(ev->x, ev->y, items, 4);
         }
-        sh.desk_dirty = 1;
-        sh.dirty = 1;
+        desk_damage_all();
         return;
     }
     if (i < 0) {
         sh.desk_sel = -1;
         sh.desk_click_name[0] = '\0';
-        sh.desk_dirty = 1;
-        sh.dirty = 1;
+        desk_damage_all();
         return;
     }
     if (!strcmp(sh.desk_click_name, sh.desk.hits[i].arg) &&
@@ -2487,8 +2739,7 @@ static void desk_click(XButtonEvent *ev)
         sh.desk_click_name[0] = '\0';
         sh.desk_last_click = 0;
         sh.desk_sel = -1;
-        sh.desk_dirty = 1;
-        sh.dirty = 1;
+        desk_damage_all();
         return;
     }
     copy_str(sh.desk_click_name, sizeof sh.desk_click_name,
@@ -2498,8 +2749,7 @@ static void desk_click(XButtonEvent *ev)
     sh.desk_drag = i;
     sh.desk_drag_dx = (int)(ev->x - sh.desk_items[i].x);
     sh.desk_drag_dy = (int)(ev->y - sh.desk_items[i].y);
-    sh.desk_dirty = 1;
-    sh.dirty = 1;
+    desk_damage_all();
 }
 
 static void desk_release(XButtonEvent *ev)
@@ -2517,7 +2767,6 @@ static void desk_release(XButtonEvent *ev)
     }
     sh.desk_drag = -1;
     sh.desk_dirty = 1;
-    sh.dirty = 1;
 }
 
 static void ctx_action(int id, const char *arg)
@@ -2605,14 +2854,14 @@ static void menu_key(XKeyEvent *ev)
         if (l)
             sh.query[l - 1] = '\0';
         sh.sel = 0;
-        sh.dirty = 1;
+        sh.dirty |= DIRTY_MENU;
     } else if (sym == XK_Up) {
         if (sh.sel > 0)
             sh.sel--;
-        sh.dirty = 1;
+        sh.dirty |= DIRTY_MENU;
     } else if (sym == XK_Down) {
         sh.sel++;
-        sh.dirty = 1;
+        sh.dirty |= DIRTY_MENU;
     } else if (n > 0) {
         size_t l = strlen(sh.query);
 
@@ -2620,7 +2869,7 @@ static void menu_key(XKeyEvent *ev)
             sh.query[l] = buf[0];
             sh.query[l + 1] = '\0';
             sh.sel = 0;
-            sh.dirty = 1;
+            sh.dirty |= DIRTY_MENU;
         }
     }
 }
@@ -2629,9 +2878,23 @@ static void handle_event(XEvent *ev)
 {
     switch (ev->type) {
     case Expose:
-        if (ev->xexpose.window == sh.desk.win)
+        if (ev->xexpose.window == sh.desk.win) {
+            desk_damage(ev->xexpose.x, ev->xexpose.y, ev->xexpose.width,
+                        ev->xexpose.height);
             sh.desk_dirty = 1;
-        sh.dirty = 1;
+        }
+        else if (ev->xexpose.window == sh.dock.win)
+            sh.dirty |= DIRTY_DOCK;
+        else if (ev->xexpose.window == sh.panel.win)
+            sh.dirty |= DIRTY_PANEL;
+        else if (ev->xexpose.window == sh.menu.win)
+            sh.dirty |= DIRTY_MENU;
+        else if (ev->xexpose.window == sh.ctx.win)
+            sh.dirty |= DIRTY_CTX;
+        else if (ev->xexpose.window == sh.toast.win)
+            sh.dirty |= DIRTY_TOAST;
+        else if (ev->xexpose.window == sh.settings.win)
+            sh.dirty |= DIRTY_SETTINGS;
         break;
     case ButtonRelease:
         if (ev->xbutton.window == sh.desk.win)
@@ -2641,6 +2904,7 @@ static void handle_event(XEvent *ev)
         if (ev->xmotion.window == sh.desk.win && sh.desk_drag >= 0 &&
             (ev->xmotion.state & Button1Mask)) {
             struct desk_item *it = &sh.desk_items[sh.desk_drag];
+            int oldx = (int)it->x, oldy = (int)it->y;
 
             it->x = ev->xmotion.x - sh.desk_drag_dx;
             it->y = ev->xmotion.y - sh.desk_drag_dy;
@@ -2652,29 +2916,30 @@ static void handle_event(XEvent *ev)
                 it->x = sh.W - DESK_CELL_W;
             if (it->y > sh.H - PANEL_H - DESK_CELL_H)
                 it->y = sh.H - PANEL_H - DESK_CELL_H;
+            desk_damage(oldx, oldy, DESK_CELL_W, DESK_CELL_H);
+            desk_damage((int)it->x, (int)it->y, DESK_CELL_W, DESK_CELL_H);
             sh.desk_dirty = 1;
-            sh.dirty = 1;
         } else if (ev->xmotion.window == sh.dock.win) {
             int i = hit_find(&sh.dock, ev->xmotion.x, ev->xmotion.y);
             int hot = i >= 0 ? sh.dock.hits[i].id : 0;
 
             if (hot != sh.hot) {
                 sh.hot = hot;
-                sh.dirty = 1;
+                sh.dirty |= DIRTY_DOCK;
             }
         } else if (ev->xmotion.window == sh.ctx.win) {
             int i = hit_find(&sh.ctx, ev->xmotion.x, ev->xmotion.y);
 
             if (i >= 0 && sh.ctx_sel != sh.ctx.hits[i].arg[0] - '0') {
                 sh.ctx_sel = sh.ctx.hits[i].arg[0] - '0';
-                sh.dirty = 1;
+                sh.dirty |= DIRTY_CTX;
             }
         }
         break;
     case LeaveNotify:
         if (ev->xcrossing.window == sh.dock.win && sh.hot) {
             sh.hot = 0;
-            sh.dirty = 1;
+            sh.dirty |= DIRTY_DOCK;
         }
         break;
     case ButtonPress:
@@ -2759,9 +3024,13 @@ static void handle_event(XEvent *ev)
             menu_key(&ev->xkey);
         break;
     case PropertyNotify:
-        if (ev->xproperty.window == sh.root) {
-            refresh_clients();
-            sh.dirty = 1;
+        if (ev->xproperty.window == sh.root &&
+            (ev->xproperty.atom == atom_client_list ||
+             ev->xproperty.atom == atom_active_window ||
+             ev->xproperty.atom == atom_current_desktop ||
+             ev->xproperty.atom == atom_num_desktops)) {
+            if (refresh_clients())
+                sh.dirty |= DIRTY_DOCK | DIRTY_PANEL;
         }
         break;
     default:
@@ -2822,6 +3091,16 @@ int main(int argc, char **argv)
         fprintf(stderr, "dino-shell: no display\n");
         return 1;
     }
+    XSetErrorHandler(x_error_handler);
+    {
+        struct sigaction sa;
+
+        memset(&sa, 0, sizeof sa);
+        sa.sa_handler = reap_children;
+        sigemptyset(&sa.sa_mask);
+        sa.sa_flags = SA_NOCLDSTOP;
+        sigaction(SIGCHLD, &sa, NULL);
+    }
     sh.screen = DefaultScreen(sh.dpy);
     sh.root = RootWindow(sh.dpy, sh.screen);
     sh.W = DisplayWidth(sh.dpy, sh.screen);
@@ -2829,6 +3108,7 @@ int main(int argc, char **argv)
     sh.cursor = XCreateFontCursor(sh.dpy, XC_left_ptr);
     sh.hand = XCreateFontCursor(sh.dpy, XC_hand2);
 
+    atoms_init();
     read_lang();
     texts_load();
     apps_load();
@@ -2841,50 +3121,90 @@ int main(int argc, char **argv)
     refresh_status();
     refresh_clients();
 
-    XSelectInput(sh.dpy, sh.root, PropertyChangeMask | SubstructureNotifyMask);
+    XSelectInput(sh.dpy, sh.root, PropertyChangeMask);
     create_windows();
+    sh.dirty = DIRTY_ALL;
+    sh.status_tick = now_ms();
+    sh.last_tick = now_ms();
 
     for (;;) {
         fd_set fds;
         struct timeval tv;
         int xfd = ConnectionNumber(sh.dpy);
+        double now, timeout;
+        static int last_min = -1;
 
         while (XPending(sh.dpy)) {
             XNextEvent(sh.dpy, &ev);
             handle_event(&ev);
         }
 
-        if (first || sh.dirty) {
+        if (first) {
             first = 0;
-            redraw();
+            sh.dirty |= DIRTY_ALL;
+            sh.desk_dirty = 1;
         }
+        if (sh.dirty || sh.desk_dirty ||
+            (sh.toast.mapped && now_ms() >= sh.toast_until))
+            redraw();
 
-        if (now_ms() - sh.last_tick > 1000) {
-            int oc = sh.n_clients, od = sh.cdesk, oa = (int)sh.active;
-            int on = sh.net_up, ob = sh.battery, oau = sh.audio;
-            int ou = sh.updates;
-            static int last_min = -1;
-            time_t t = time(NULL);
-            struct tm tm;
-
-            sh.last_tick = now_ms();
+        now = now_ms();
+        if (now - sh.last_tick >= 1000.0) {
+            sh.last_tick += 1000.0;
+            if (now - sh.last_tick > 1000.0)
+                sh.last_tick = now;
             wall_check();
-            refresh_status();
-            refresh_clients();
-            localtime_r(&t, &tm);
-            if (oc != sh.n_clients || od != sh.cdesk ||
-                oa != (int)sh.active || on != sh.net_up || ob != sh.battery ||
-                oau != sh.audio || ou != sh.updates ||
-                last_min != tm.tm_min) {
-                last_min = tm.tm_min;
-                sh.dirty = 1;
+            /* Status changes slowly: read it every 5 s. The client list and
+             * the active window arrive as root PropertyNotify events, so the
+             * shell does not poll the X server on every tick. */
+            if (now - sh.status_tick >= 5000.0) {
+                int on = sh.net_up, ob = sh.battery, oau = sh.audio;
+                int ou = sh.updates;
+                time_t t = time(NULL);
+                struct tm tm;
+
+                sh.status_tick = now;
+                refresh_status();
+                localtime_r(&t, &tm);
+                if (on != sh.net_up || ob != sh.battery ||
+                    oau != sh.audio || ou != sh.updates)
+                    sh.dirty |= DIRTY_PANEL;
+                if (last_min != tm.tm_min) {
+                    last_min = tm.tm_min;
+                    sh.dirty |= DIRTY_PANEL;
+                }
+            } else {
+                time_t t = time(NULL);
+                struct tm tm;
+
+                localtime_r(&t, &tm);
+                if (last_min != tm.tm_min) {
+                    last_min = tm.tm_min;
+                    sh.dirty |= DIRTY_PANEL;
+                }
             }
         }
 
+        /* Wake once a second for the clock and the wallpaper check, or
+         * earlier for a toast that must disappear. X events wake at once. */
+        now = now_ms();
+        timeout = sh.last_tick + 1000.0 - now;
+        if (timeout < 20.0)
+            timeout = 20.0;
+        if (timeout > 1000.0)
+            timeout = 1000.0;
+        if (sh.toast.mapped) {
+            double tt = sh.toast_until - now;
+
+            if (tt < 0)
+                tt = 0;
+            if (tt < timeout)
+                timeout = tt;
+        }
         FD_ZERO(&fds);
         FD_SET(xfd, &fds);
-        tv.tv_sec = 0;
-        tv.tv_usec = 150000;
+        tv.tv_sec = (long)(timeout / 1000.0);
+        tv.tv_usec = (long)((timeout - tv.tv_sec * 1000.0) * 1000.0);
         select(xfd + 1, &fds, NULL, NULL, &tv);
     }
 }

@@ -1,0 +1,45 @@
+#!/bin/sh
+# dino - run a command as administrator (DinoLinux).
+#
+# A small front end for sudo: sudo stays installed and works exactly as
+# before. Every argument is passed to /usr/bin/sudo, so dino accepts the
+# same options (-u, -i, -s, -S, -n).
+#
+# Examples:
+#   dino poweroff
+#   dino reboot
+#   dino pcmanfm
+#   dino nano file.txt
+#   dino bash
+set -u
+
+usage() {
+    cat <<'EOF'
+dino - run a command as administrator (DinoLinux)
+
+Usage: dino <command> [arguments]
+       dino [-u user] [-i] [-s] [-S] [-n] <command> [arguments]
+
+Examples:
+  dino poweroff
+  dino reboot
+  dino pcmanfm
+  dino nano file.txt
+  dino bash
+
+dino passes its arguments to /usr/bin/sudo. The sudo command also works.
+EOF
+}
+
+if [ $# -eq 0 ]; then
+    usage >&2
+    exit 1
+fi
+case "$1" in
+    -h|--help)
+        usage
+        exit 0
+        ;;
+esac
+
+exec /usr/bin/sudo "$@"

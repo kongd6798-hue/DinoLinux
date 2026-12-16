@@ -767,7 +767,7 @@ static void compute_layout(struct app *a)
 
     a->r_theme = (struct rect){ W - 62, 26, 36, 36 };
 
-    a->r_user = (struct rect){ x + 30, y + 208, pw - 60, 44 };
+    a->r_user = (struct rect){ x + 30, y + 214, pw - 60, 44 };
     a->r_pass = (struct rect){ a->r_user.x, a->r_user.y + 78,
                                a->r_user.w, a->r_user.h };
     a->r_button = (struct rect){ a->r_user.x, a->r_pass.y + 78,
@@ -815,36 +815,127 @@ static void draw_fossil(cairo_t *cr, struct app *a, struct rect r, double alpha)
     cairo_restore(cr);
 }
 
-/* draw_glyph - small vector glyph for the three system buttons. */
-static void draw_glyph(cairo_t *cr, int kind, double cx, double cy,
+/* draw_glyph - unified line glyphs on a 20-unit grid: same weight, round
+ * caps and corners everywhere (system buttons, theme, fields, session). */
+enum {
+    GLYPH_POWER = 0,
+    GLYPH_RESTART,
+    GLYPH_MOON,
+    GLYPH_SUN,
+    GLYPH_USER,
+    GLYPH_LOCK,
+    GLYPH_MONITOR,
+    GLYPH_ARROW
+};
+
+static void draw_glyph(cairo_t *cr, int kind, double cx, double cy, double size,
                        struct rgba c)
 {
+    double k = size / 20.0;
+
     cairo_save(cr);
+    cairo_new_path(cr);
+    cairo_translate(cr, cx, cy);
+    cairo_scale(cr, k, k);
     set_color(cr, c);
     cairo_set_line_width(cr, 1.8);
     cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
     cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
 
-    if (kind == 0) { /* power */
-        cairo_arc(cr, cx, cy + 1, 7, -M_PI * 0.75, M_PI * 0.75);
+    switch (kind) {
+    case GLYPH_POWER:
+        cairo_arc(cr, 0, 0.8, 6.5, -M_PI / 2 + 0.62, M_PI * 1.5 - 0.62);
         cairo_stroke(cr);
-        cairo_move_to(cr, cx, cy - 8.5);
-        cairo_line_to(cr, cx, cy - 1);
+        cairo_move_to(cr, 0, -8.6);
+        cairo_line_to(cr, 0, -1.4);
         cairo_stroke(cr);
-    } else if (kind == 1) { /* restart */
-        cairo_arc(cr, cx, cy, 6.5, -M_PI / 2.6, M_PI * 1.45);
+        break;
+    case GLYPH_RESTART: {
+        double a0 = M_PI * 0.30, a1 = M_PI * 1.80;
+        double ex = 6.5 * cos(a1), ey = 6.5 * sin(a1);
+        double tx = -sin(a1), ty = cos(a1);
+        double nx = -ty, ny = tx;
+        double hx = ex + tx * 1.3, hy = ey + ty * 1.3;
+        double bx = hx - tx * 3.0, by = hy - ty * 3.0;
+
+        cairo_arc(cr, 0, 0, 6.5, a0, a1);
         cairo_stroke(cr);
-        cairo_move_to(cr, cx + 6.5, cy - 5.5);
-        cairo_line_to(cr, cx + 6.5, cy + 0.5);
-        cairo_line_to(cr, cx + 0.5, cy + 0.5);
+        cairo_move_to(cr, hx, hy);
+        cairo_line_to(cr, bx + nx * 2.0, by + ny * 2.0);
+        cairo_move_to(cr, hx, hy);
+        cairo_line_to(cr, bx - nx * 2.0, by - ny * 2.0);
         cairo_stroke(cr);
-    } else { /* suspend: crescent moon */
-        cairo_arc(cr, cx, cy, 6.8, M_PI * 0.35, M_PI * 1.65);
+        break;
+    }
+    case GLYPH_MOON:
+        /* Closed crescent outline: outer arc plus the inner arc that
+         * bulges left (the same side), joined at the tips. */
+        cairo_arc(cr, 0, 0, 6.6, 0.611, 4.962);
+        cairo_arc_negative(cr, 2.7, -1.0, 5.5, -1.766, -5.227);
+        cairo_close_path(cr);
         cairo_stroke(cr);
-        cairo_arc(cr, cx + 2.6, cy - 1.0, 5.6, M_PI * 1.45, M_PI * 0.65);
+        break;
+    case GLYPH_SUN:
+        cairo_arc(cr, 0, 0, 3.6, 0, 2 * M_PI);
         cairo_stroke(cr);
+        for (int i = 0; i < 8; i++) {
+            double ang = i * M_PI / 4;
+
+            cairo_move_to(cr, cos(ang) * 6.2, sin(ang) * 6.2);
+            cairo_line_to(cr, cos(ang) * 8.4, sin(ang) * 8.4);
+        }
+        cairo_stroke(cr);
+        break;
+    case GLYPH_USER:
+        cairo_arc(cr, 0, -3.4, 3.3, 0, 2 * M_PI);
+        cairo_stroke(cr);
+        cairo_arc(cr, 0, 9.0, 7.0, M_PI * 1.18, M_PI * 1.82);
+        cairo_stroke(cr);
+        break;
+    case GLYPH_LOCK:
+        rounded_rect(cr, -6.2, -1.2, 12.4, 9.8, 2.4);
+        cairo_stroke(cr);
+        cairo_arc(cr, 0, -1.2, 4.0, M_PI, 2 * M_PI);
+        cairo_stroke(cr);
+        break;
+    case GLYPH_MONITOR:
+        rounded_rect(cr, -7.4, -6.4, 14.8, 10.4, 2.2);
+        cairo_stroke(cr);
+        cairo_move_to(cr, 0, 4.0);
+        cairo_line_to(cr, 0, 7.6);
+        cairo_move_to(cr, -4.0, 7.6);
+        cairo_line_to(cr, 4.0, 7.6);
+        cairo_stroke(cr);
+        break;
+    case GLYPH_ARROW:
+        cairo_move_to(cr, -6.0, 0);
+        cairo_line_to(cr, 6.0, 0);
+        cairo_move_to(cr, 1.8, -4.0);
+        cairo_line_to(cr, 6.0, 0);
+        cairo_line_to(cr, 1.8, 4.0);
+        cairo_stroke(cr);
+        break;
+    default:
+        break;
     }
     cairo_restore(cr);
+}
+
+/* draw_plate - the round glass plate shared by every icon button. */
+static void draw_plate(cairo_t *cr, struct app *a, struct rect r, double t)
+{
+    double cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    struct rgba edge = a->light ? col("#161B22", 0.16)
+                                : col("#2A323D", 0.95);
+
+    cairo_new_path(cr);
+    set_color(cr, a->light ? col("#F4F1EA", 0.34 + 0.42 * t)
+                           : col("#0B0F14", 0.30 + 0.26 * t));
+    cairo_arc(cr, cx, cy, r.w / 2, 0, 2 * M_PI);
+    cairo_fill_preserve(cr);
+    set_color(cr, mix(edge, col("#E8A33D", 0.9), t));
+    cairo_set_line_width(cr, 1.0 + 0.3 * t);
+    cairo_stroke(cr);
 }
 
 static void draw_field(cairo_t *cr, struct app *a, struct rect r, int hot_key,
@@ -879,6 +970,14 @@ static void draw_field(cairo_t *cr, struct app *a, struct rect r, int hot_key,
               a->light ? col("#4A5058", 0.95) : col("#98A2B0", 0.95), r.x + 14,
               r.y - 16, r.w - 20, 0, label);
 
+    /* Leading glyphs: one family with the system buttons. */
+    draw_glyph(cr, secret ? GLYPH_LOCK : GLYPH_USER, r.x + 19,
+               r.y + r.h / 2, 16,
+               focus_in > 0.01 ? col("#E8A33D", 0.95)
+                               : mix(a->light ? col("#4A5058", 0.8)
+                                              : col("#98A2B0", 0.85),
+                                     col("#2F6E6E", 1), t * 0.8));
+
     text = a->light ? col("#161B22", 1) : col("#F4F1EA", 0.97);
     if (value && value[0]) {
         char shown[256];
@@ -893,14 +992,14 @@ static void draw_field(cairo_t *cr, struct app *a, struct rect r, int hot_key,
         } else {
             copy_str(shown, sizeof shown, value);
         }
-        draw_text(cr, 13.5, PANGO_WEIGHT_NORMAL, 0.2, text, r.x + 14,
-                  r.y + 12.5, r.w - 28, 0, shown);
+        draw_text(cr, 13.5, PANGO_WEIGHT_NORMAL, 0.2, text, r.x + 38,
+                  r.y + 12.5, r.w - 52, 0, shown);
     }
 
     /* Caret: a thin amber bar after the last character. */
     if (focus_in > 0.5 && a->focus_glow > 0.5) {
         char shown[256];
-        double cx = r.x + 15;
+        double cx = r.x + 39;
 
         if (value && value[0]) {
             size_t n = strlen(value);
@@ -1003,60 +1102,33 @@ static void draw_clock(cairo_t *cr, struct app *a)
 static void draw_theme_toggle(cairo_t *cr, struct app *a)
 {
     struct rect r = a->r_theme;
-    double cx = r.x + r.w / 2, cy = r.y + r.h / 2;
     double t = a->hover[HOT_THEME];
-    struct rgba fg = a->light ? col("#161B22", 0.55 + 0.35 * t)
-                              : col("#D7DCE4", 0.45 + 0.4 * t);
+    struct rgba fg = a->light ? col("#161B22", 0.58 + 0.34 * t)
+                              : col("#D7DCE4", 0.50 + 0.42 * t);
 
-    cairo_new_path(cr);
-    set_color(cr, a->light ? col("#F4F1EA", 0.45 + 0.3 * t)
-                           : col("#0B0F14", 0.22 + 0.18 * t));
-    cairo_arc(cr, cx, cy, r.w / 2, 0, 2 * M_PI);
-    cairo_fill(cr);
-
-    cairo_new_path(cr);
-    set_color(cr, fg);
-    cairo_set_line_width(cr, 1.4);
-    cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
-    if (a->light) {
-        cairo_arc(cr, cx, cy, 6.2, M_PI * 0.35, M_PI * 1.65);
-        cairo_stroke(cr);
-        cairo_arc(cr, cx + 2.2, cy - 0.8, 5.2, M_PI * 1.45, M_PI * 0.65);
-        cairo_stroke(cr);
-    } else {
-        cairo_arc(cr, cx, cy, 4.2, 0, 2 * M_PI);
-        cairo_stroke(cr);
-        for (int i = 0; i < 8; i++) {
-            double ang = i * M_PI / 4;
-
-            cairo_move_to(cr, cx + cos(ang) * 6.6, cy + sin(ang) * 6.6);
-            cairo_line_to(cr, cx + cos(ang) * 8.4, cy + sin(ang) * 8.4);
-        }
-        cairo_stroke(cr);
-    }
+    draw_plate(cr, a, r, t);
+    draw_glyph(cr, a->light ? GLYPH_MOON : GLYPH_SUN, r.x + r.w / 2,
+               r.y + r.h / 2, 20, fg);
 }
 
 static void draw_power_buttons(cairo_t *cr, struct app *a)
 {
     const char *labels[3] = { a->tx.shut_down, a->tx.reboot, a->tx.suspend };
     int keys[3] = { HOT_POWER, HOT_REBOOT, HOT_SUSPEND };
+    int glyphs[3] = { GLYPH_POWER, GLYPH_RESTART, GLYPH_MOON };
 
     for (int i = 0; i < 3; i++) {
         struct rect r = a->r_power[i];
         double t = a->hover[keys[i]];
-        struct rgba fg = a->light ? col("#161B22", 0.5 + 0.4 * t)
-                                  : col("#D7DCE4", 0.42 + 0.45 * t);
+        struct rgba fg = a->light ? col("#161B22", 0.55 + 0.38 * t)
+                                  : col("#D7DCE4", 0.48 + 0.45 * t);
 
-        cairo_new_path(cr);
-        set_color(cr, a->light ? col("#F4F1EA", 0.28 + 0.45 * t)
-                               : col("#F4F1EA", 0.04 + 0.08 * t));
-        cairo_arc(cr, r.x + r.w / 2, r.y + r.h / 2, r.w / 2, 0, 2 * M_PI);
-        cairo_fill(cr);
-        draw_glyph(cr, i, r.x + r.w / 2, r.y + r.h / 2, fg);
+        draw_plate(cr, a, r, t);
+        draw_glyph(cr, glyphs[i], r.x + r.w / 2, r.y + r.h / 2, 20, fg);
 
         draw_text(cr, 9.5, PANGO_WEIGHT_NORMAL, 0.4,
-                  a->light ? col("#161B22", 0.35 + 0.5 * t)
-                           : col("#F4F1EA", 0.30 + 0.6 * t),
+                  a->light ? col("#161B22", 0.40 + 0.5 * t)
+                           : col("#F4F1EA", 0.34 + 0.6 * t),
                   r.x - 24, r.y + r.h + 5, r.w + 48, 1, labels[i]);
     }
 }
@@ -1129,11 +1201,24 @@ static void draw_panel(cairo_t *cr, struct app *a)
 
     {
         char line[256];
+        double tw, cw;
+        struct rect c;
 
         snprintf(line, sizeof line, "%s: %s", a->tx.session, "IceWM (X11)");
-        draw_text(cr, 11, PANGO_WEIGHT_NORMAL, 0.4,
-                  a->light ? col("#4A5058", 0.85) : col("#98A2B0", 0.9),
-                  p.x + 20, p.y + 178, p.w - 40, 1, line);
+        tw = text_width(cr, 10.5, PANGO_WEIGHT_NORMAL, 0.4, line);
+        cw = tw + 46;
+        c = (struct rect){ p.x + (p.w - cw) / 2, p.y + 174, cw, 22 };
+        rounded_rect(cr, c.x, c.y, c.w, c.h, 11);
+        set_color(cr, a->light ? col("#161B22", 0.06) : col("#F4F1EA", 0.06));
+        cairo_fill_preserve(cr);
+        set_color(cr, a->light ? col("#161B22", 0.16) : col("#2A323D", 0.95));
+        cairo_set_line_width(cr, 1.0);
+        cairo_stroke(cr);
+        draw_glyph(cr, GLYPH_MONITOR, c.x + 15, c.y + c.h / 2, 13,
+                   a->light ? col("#4A5058", 0.9) : col("#98A2B0", 0.95));
+        draw_text(cr, 10.5, PANGO_WEIGHT_NORMAL, 0.4,
+                  a->light ? col("#4A5058", 0.9) : col("#D7DCE4", 0.92),
+                  c.x + 27, c.y + 4, c.w - 34, 0, line);
     }
 
     draw_field(cr, a, a->r_user, HOT_USER, a->tx.username, a->user, 0,
@@ -1161,6 +1246,8 @@ static void draw_panel(cairo_t *cr, struct app *a)
 
         draw_text(cr, 13.5, PANGO_WEIGHT_BOLD, 0.6, col("#161B22", 0.98), r.x,
                   r.y + 14, r.w, 1, a->tx.sign_in);
+        draw_glyph(cr, GLYPH_ARROW, r.x + r.w - 24,
+                   r.y + r.h / 2, 16, col("#161B22", 0.78));
     }
 
     if (a->msg[0]) {

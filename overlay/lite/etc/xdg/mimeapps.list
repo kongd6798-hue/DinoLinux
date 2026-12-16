@@ -1,0 +1,13 @@
+[Default Applications]
+text/html=dino-browser.desktop
+application/xhtml+xml=dino-browser.desktop
+x-scheme-handler/http=dino-browser.desktop
+x-scheme-handler/https=dino-browser.desktop
+application/pdf=dino-browser.desktop
+
+[Added Associations]
+text/html=dino-browser.desktop;
+application/xhtml+xml=dino-browser.desktop;
+x-scheme-handler/http=dino-browser.desktop;
+x-scheme-handler/https=dino-browser.desktop;
+application/pdf=dino-browser.desktop;

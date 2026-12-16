@@ -63,7 +63,7 @@ class LiteTest:
         os.makedirs(self.share, exist_ok=True)
         self.disk = os.path.join(self.tmp, "shots.img")
         with open(self.disk, "wb") as f:
-            f.truncate(64 * 1024 * 1024)
+            f.truncate(256 * 1024 * 1024)
         subprocess.run(["mkfs.ext4", "-q", "-F", self.disk], check=False,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.shots = []
@@ -381,6 +381,27 @@ class LiteTest:
             if line.strip() and "rss" not in line.lower():
                 print("    rss: " + line.strip())
 
+        # Fluidity: idle CPU time and context switches of dino-shell over 5 s.
+        sample_cmd = ("pid=$(pgrep -x dino-shell | head -1); "
+                      "awk '{print $14+$15}' /proc/$pid/stat; "
+                      "awk '/^voluntary_ctxt_switches/{print $2}' /proc/$pid/status")
+        out = self.run(sample_cmd)
+        nums = [int(l.strip()) for l in out.splitlines() if l.strip().isdigit()]
+        self.run("sleep 5")
+        out = self.run(sample_cmd)
+        nums2 = [int(l.strip()) for l in out.splitlines() if l.strip().isdigit()]
+        if len(nums) >= 2 and len(nums2) >= 2:
+            ticks = nums2[0] - nums[0]
+            switches = nums2[1] - nums[1]
+            cpu_pct = ticks / 100.0 / 5.0 * 100.0
+            wake_s = switches / 5.0
+            self.check("dino-shell idle CPU < 1%", 0 <= cpu_pct < 1.0,
+                       "%.2f%% over 5 s" % cpu_pct)
+            self.check("dino-shell wakeups <= 2/s", 0 <= wake_s <= 2.0,
+                       "%.1f/s" % wake_s)
+        else:
+            self.fail("dino-shell idle measurement", "no samples")
+
         text = self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
                        "xprop -root _XROOTPMAP_ID _XSETROOT_ID")
         self.check("wallpaper impostato", "0x" in text or "not found" not in text)
@@ -432,6 +453,38 @@ class LiteTest:
                        "xdotool search --class xterm | head -1")
         self.check("terminal open", self.last_number(text) > 0)
         ppm, png = self.screenshot("04-terminale")
+
+        # ASCII welcome screen: version, edition, kernel, RAM, language, host.
+        out = self.run("uname -r")
+        kernels = [l.strip() for l in out.splitlines()
+                   if re.match(r"^\d+\.\d+", l.strip())]
+        kernel = kernels[-1] if kernels else ""
+        text = self.run("su - dino -c 'TERM=dumb /usr/bin/dino-welcome'")
+        welcome_ok = ("DinoLinux" in text and "Lite" in text and
+                      "MB available" in text and "language" in text and
+                      "host" in text and (not kernel or kernel in text))
+        self.check("terminal welcome screen", welcome_ok,
+                   "kernel %s" % kernel)
+
+        # dino command and sudo: both must run a command as root.
+        text = self.run("su - dino -c 'echo %s | /usr/bin/dino -S id'" %
+                       PASSWORD, 30)
+        self.check("dino command (root)", "uid=0" in text)
+        text = self.run("su - dino -c 'echo %s | /usr/bin/sudo -S id'" %
+                       PASSWORD, 30)
+        self.check("sudo still works", "uid=0" in text)
+        text = self.run("su - dino -c '/usr/bin/dino --help' | head -1")
+        self.check("dino help", "dino" in text.lower())
+
+        # Show the dino command help in the terminal, then close the menu.
+        self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
+                 "xdotool mousemove 300 300 click 1")
+        time.sleep(1)
+        xenv = "DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "
+        self.run(xenv + "xdotool type --delay 20 'dino --help'; " + xenv +
+                 "xdotool key Return")
+        time.sleep(2)
+        ppm, png = self.screenshot("04b-dino-command")
 
         # File manager with the keyboard shortcut.
         self.run("DISPLAY=:0 XAUTHORITY=/home/dino/.Xauthority "

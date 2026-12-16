@@ -1,0 +1,10 @@
+# Interactive bash startup for dino-terminal:
+# the DinoLinux prompt and the welcome screen with the ASCII logo.
+if [ -f "$HOME/.bashrc" ]; then
+    . "$HOME/.bashrc"
+fi
+PS1='\u@\h:\w\$ '
+export PS1
+if [ -x /usr/bin/dino-welcome ]; then
+    /usr/bin/dino-welcome
+fi

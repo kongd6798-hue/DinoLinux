@@ -22,8 +22,10 @@ TaskBarJustify = "left"
 ShowMenuButtonIcon = 0
 MenuIconSize = 20
 SmallIconSize = 20
-WorkspaceNames = "1", "2", "3", "4"
-ShowWorkspaceStatus = 1
+WorkspaceNames = "1"
+ShowWorkspaceStatus = 0
+# Niente indicatore di posizione/size mentre si sposta o ridimensiona.
+ShowMoveSizeStatus = 0
 DesktopBackgroundImage = "/usr/share/dino/wallpaper/dark.png"
 DesktopBackgroundCenter = 0
 DesktopBackgroundScaled = 1
