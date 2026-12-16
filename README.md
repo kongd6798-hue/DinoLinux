@@ -249,4 +249,4 @@ are in English (`en_US`).
 
 ## 12. Licence
 
-Not chosen yet. Until a licence file exists, the code is **all rights reserved**.
+DinoLinux is released under the MIT Licence. See `LICENSE` for the full text.
