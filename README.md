@@ -285,8 +285,6 @@ are in English (`en_US`).
 
 ## 12. Licence
 
-## 12. Licence
-
 DinoLinux's original code, build scripts, configuration files, and documentation in this repository are released under the **MIT Licence** (see `LICENSE`).
 
 Upstream software fetched and built by the pipeline (such as the Linux kernel under GPLv2, musl under MIT, and s6 under ISC) remains under its respective original licence.

@@ -78,6 +78,6 @@ Do not open a public issue for a vulnerability. Follow `SECURITY.md`.
 
 ## Licence
 
-No licence has been chosen yet, so the code is currently all rights reserved. By
-sending a pull request you agree that your contribution can be distributed under
-the licence the project adopts later.
+DinoLinux's original code, build scripts, configuration files, and documentation in this repository are released under the MIT Licence (see LICENSE).
+
+Upstream software fetched and built by the pipeline (such as the Linux kernel under GPLv2, musl under MIT, and s6 under ISC) remains under its respective original licence.
