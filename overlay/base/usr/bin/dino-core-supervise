@@ -1,0 +1,17 @@
+#!/bin/sh
+# dino-core-supervise - console markers and supervision loop for Core PID 1.
+# Runs as a child of execlineb, so PID 1 never exits even if s6-svscan fails.
+BUILD=$(cat /etc/dino/build-id 2>/dev/null | head -n 1)
+[ -n "$BUILD" ] || BUILD=unknown
+MODE=normal
+case " $(cat /proc/cmdline 2>/dev/null) " in
+    *" dino.debug=1 "*) MODE=diagnostic ;;
+esac
+printf '<0>DINOBOOT-000: BUILD=%s MODE=%s\n' "$BUILD" "$MODE" > /dev/kmsg 2>/dev/null || true
+printf '<0>DINOBOOT-011: starting system init (build=%s mode=%s)\n' "$BUILD" "$MODE" > /dev/kmsg 2>/dev/null || true
+while :; do
+    printf '<0>DINOBOOT-012: starting s6-svscan (supervised by PID 1)\n' > /dev/kmsg 2>/dev/null || true
+    /usr/bin/s6-svscan /etc/service
+    printf '<0>DINOBOOT-ERR-S6: s6-svscan ended unexpectedly; restarting in 2s\n' > /dev/kmsg 2>/dev/null || true
+    sleep 2
+done

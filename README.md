@@ -6,8 +6,9 @@ This repository holds the **technical project** and the architecture documentati
 Code is added phase by phase, following `docs/09-roadmap.md`.
 
 > **Project status: early development. Not ready for production.**
-> Only the Core console system and the Lite desktop have been built and tested, and
-> only inside QEMU. Nothing has been installed on real hardware yet. Read
+> The Core console system and the Lite desktop are built and tested in QEMU, and
+> the Lite Live USB has now booted on real hardware (HP Pavilion 15: boot, login,
+> desktop). Installation on physical hardware is still not tested. Read
 > [Project status and proof](#8-project-status-and-proof) before you download anything.
 
 ---
@@ -181,7 +182,7 @@ Nothing below is a promise. Each line says what was built, what was tested and h
 | Desktop profile (Xfce) | Yes | No | Not tested |
 | x86 (32-bit) build | Yes | Partly | Kernel and Core boot tested; Lite not built |
 | UEFI boot | Yes | Yes | QEMU OVMF, log `out/logs/test-uefi.log` |
-| Real hardware | Yes | No | **Never installed on real hardware** |
+| Real hardware | Yes | Partly | Live boot verified on HP Pavilion 15 (Lite, 2026-12-18); installation not tested |
 | Secure Boot, signing, repositories | Yes | No | Not tested |
 
 ### Evidence

@@ -1,48 +1,250 @@
 #!/bin/busybox sh
-# /init - initramfs di DinoLinux Lite.
+# /init - DinoLinux Lite live initramfs.
 #
-# Trova il CD-ROM, monta il squashfs in sola lettura e passa il controllo
-# al vero /sbin/init del sistema.
+# Finds the live medium (CD-ROM or USB disk with the hybrid ISO), mounts the
+# read-only squashfs and hands over to /sbin/init. PID 1 must never exit:
+# on any error the script itself stays in an endless loop and runs the
+# emergency shell as a child process.
+#
+# Numbered DINOBOOT markers go to /dev/kmsg at KERN_EMERG level, so they are
+# visible on the physical console even with "quiet loglevel=3" and even when
+# no log file can be written.
 
-/bin/busybox --install -s /bin
-export PATH=/bin
+/bin/busybox --install -s /bin 2>/dev/null || true
 export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+umask 022
 
-echo "dino-live: avvio"
-mount -t proc proc /proc
-mount -t sysfs sysfs /sys
-mount -t devtmpfs devtmpfs /dev 2>/dev/null
+DBG=/dino-debug
+BOOTLOG="$DBG/boot.log"
 
-# Aspetta il CD-ROM.
+# Mount the base filesystems first: /proc/cmdline and /dev/kmsg need them.
+mount -t proc proc /proc 2>/dev/null || true
+mount -t sysfs sysfs /sys 2>/dev/null || true
+mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+
+mkdir -p "$DBG" /cdrom /newroot
+: > "$BOOTLOG" 2>/dev/null || true
+
+# Console-visible marker: KERN_EMERG passes every loglevel, including quiet.
+kmark() {
+    printf '<0>DINOBOOT-%s: %s\n' "$1" "$2" > /dev/kmsg 2>/dev/null || {
+        [ -c /dev/console ] && printf 'DINOBOOT-%s: %s\n' "$1" "$2" > /dev/console 2>/dev/null || true
+    }
+}
+kdiag() {
+    if [ "$VERBOSE" = 1 ]; then
+        printf '<0>DINOBOOT-DIAG: %s\n' "$*" > /dev/kmsg 2>/dev/null || true
+    fi
+    logline BOOT DEBUG "$*"
+}
+logline() {
+    printf '%s|component=%s|level=%s|%s\n' \
+        "$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null)" "$1" "$2" "$3" \
+        >> "$BOOTLOG" 2>/dev/null || true
+}
+info() {
+    logline BOOT INFO "$*"
+    kmark INFO "$*"
+}
+err() {
+    logline BOOT ERROR "$*"
+    kmark ERR "$*"
+}
+
+LAST_STEP="startup"
+MEDIA_TRIES=""
+MEDIA_FS=""
+dump_diag() {
+    kdiag "last_step=$LAST_STEP"
+    kdiag "media_attempts:${MEDIA_TRIES:- none}"
+    kdiag "cmdline=$(cat /proc/cmdline 2>/dev/null)"
+    kdiag "console_available=$([ -c /dev/console ] && echo yes || echo no)"
+    kdiag "/proc/consoles: $(tr '\n' ';' < /proc/consoles 2>/dev/null)"
+    kdiag "block_devices: $(ls /sys/class/block 2>/dev/null | tr '\n' ' ')"
+    USB=""
+    for d in /sys/bus/usb/devices/*; do
+        [ -e "$d/idVendor" ] || continue
+        USB="$USB ${d##*/}:$(cat "$d/idVendor" 2>/dev/null):$(cat "$d/idProduct" 2>/dev/null)"
+    done
+    kdiag "usb_devices:${USB:- none}"
+}
+
+# Give the emergency shell a real controlling terminal. Without cttyhack
+# BusyBox sh prints "can't access tty; job control turned off" even when
+# stdin/stdout are /dev/console. The device selected by the kernel console=
+# order is /dev/console; tty0, tty1 and ttyS0 are fallbacks.
+emergency_shell() {
+    for tty in /dev/console /dev/tty0 /dev/tty1 /dev/ttyS0; do
+        [ -c "$tty" ] || continue
+        if ( : <"$tty" >"$tty" ) 2>/dev/null; then
+            /bin/busybox setsid /bin/busybox cttyhack /bin/sh -i \
+                <"$tty" >"$tty" 2>&1
+            return 0
+        fi
+    done
+    return 1
+}
+
+# Emergency recovery: PID 1 is this script and stays alive forever. The
+# interactive shell is a child; EOF or "exit" only restarts it.
+emergency() {
+    msg=$1
+    err "$msg"
+    logline BOOT CRITICAL "avvio in modalita di recupero: $msg"
+    kmark "ERR-EMERGENCY" "avvio non completato: $msg"
+    dump_diag
+    kmark INFO "DinoLinux emergency shell on console (PID 1 stays alive)"
+    while :; do
+        if emergency_shell; then
+            sleep 2
+        else
+            kmark "ERR-NOCONSOLE" "no usable console/tty; last_step=$LAST_STEP"
+            sleep 5
+        fi
+    done
+}
+
+VERBOSE=0
+CMDLINE=$(cat /proc/cmdline 2>/dev/null)
+case " $CMDLINE " in
+    *" dino.debug=1 "*) VERBOSE=1 ;;
+esac
+
+BUILD_ID=$(cat /build-id 2>/dev/null | head -n 1)
+if [ -z "$BUILD_ID" ]; then
+    for w in $CMDLINE; do
+        case "$w" in dino.build=*) BUILD_ID=${w#dino.build=} ;; esac
+    done
+fi
+[ -n "$BUILD_ID" ] || BUILD_ID=unknown
+
+MODE=normal
+[ "$VERBOSE" = 1 ] && MODE=diagnostic
+kmark "000" "BUILD=$BUILD_ID MODE=$MODE"
+kmark "001" "initramfs started"
+kmark "002" "proc mounted"
+kmark "003" "sysfs mounted"
+kmark "004" "devtmpfs mounted"
+info "avvio initramfs (build=$BUILD_ID mode=$MODE)"
+kdiag "cmdline: $CMDLINE"
+
+LAST_STEP="usb enumeration"
+kmark "005" "USB enumeration started"
+dump_diag
+LAST_STEP="block devices detected"
+kmark "006" "block devices detected: $(ls /sys/class/block 2>/dev/null | tr '\n' ' ')"
+
+# Try to mount one block device as the live medium. Both raw hybrid ISO
+# (fresh dd/Etcher) and extracted ISO files on a FAT32/ext4 partition
+# (some Windows USB writers) are accepted. The test is /live/rootfs.squashfs.
+try_medium() {
+    dev=$1
+    for fs in iso9660 vfat ext4; do
+        if mount -t "$fs" -o ro "$dev" /cdrom 2>/dev/null; then
+            if [ -f /cdrom/live/rootfs.squashfs ]; then
+                CD="$dev"
+                MEDIA_FS="$fs"
+                return 0
+            fi
+            kdiag "$dev ($fs): mounted, but /live/rootfs.squashfs is missing"
+            umount /cdrom 2>/dev/null || true
+        else
+            kdiag "$dev: $fs mount failed"
+        fi
+    done
+    case " $MEDIA_TRIES " in
+        *" $dev "*) ;;
+        *) MEDIA_TRIES="$MEDIA_TRIES $dev" ;;
+    esac
+    return 1
+}
+
+# Look for the live filesystem on every block device and partition (CD-ROM
+# and USB), without assuming names like /dev/sda or /dev/sr0.
+LAST_STEP="searching live media"
+kmark "007" "searching live media"
+CD=""
 i=0
-while [ ! -b /dev/sr0 ] && [ "$i" -lt 100 ]; do
-    sleep 0.1
+while [ "$i" -lt 45 ] && [ -z "$CD" ]; do
+    now=$(date +%s 2>/dev/null)
+    case "$now" in ''|*[!0-9]*) now=0 ;; esac
+    for d in /sys/class/block/*; do
+        [ -e "$d" ] || continue
+        name=${d##*/}
+        case "$name" in
+            loop*|ram*|zram*) continue ;;
+        esac
+        if [ "$now" -gt 0 ]; then
+            last=$(cat "$DBG/try-$name" 2>/dev/null)
+            case "$last" in ''|*[!0-9]*) last=0 ;; esac
+            if [ "$last" -gt 0 ] && [ "$now" -lt $((last + 3)) ]; then
+                continue
+            fi
+        fi
+        if [ "$now" -gt 0 ]; then
+            echo "$now" > "$DBG/try-$name" 2>/dev/null || true
+        fi
+        dev=/dev/$name
+        [ -b "$dev" ] || continue
+        kdiag "trying $dev"
+        if try_medium "$dev"; then
+            break
+        fi
+    done
+    [ -n "$CD" ] && break
+    sleep 1
     i=$((i + 1))
 done
-if [ ! -b /dev/sr0 ]; then
-    echo "dino-live: nessun /dev/sr0"
-    exec sh
+if [ -z "$CD" ]; then
+    LAST_STEP="live media not found"
+    err "LIVE MEDIA NOT FOUND (no block device or partition with /live/rootfs.squashfs)"
+    emergency "LIVE MEDIA NOT FOUND"
+fi
+LAST_STEP="live media found on $CD ($MEDIA_FS)"
+kmark "008" "SquashFS located on $CD ($MEDIA_FS)"
+info "ISO montata da $CD ($MEDIA_FS)"
+
+LAST_STEP="loop device"
+LOOP=""
+for l in /dev/loop0 /dev/loop1 /dev/loop2 /dev/loop3 /dev/loop4 /dev/loop5 /dev/loop6 /dev/loop7; do
+    [ -b "$l" ] || continue
+    if losetup "$l" /cdrom/live/rootfs.squashfs 2>/dev/null; then
+        LOOP="$l"
+        break
+    fi
+done
+if [ -z "$LOOP" ]; then
+    LAST_STEP="losetup failed"
+    emergency "losetup failed on /cdrom/live/rootfs.squashfs"
+fi
+kdiag "squashfs on $LOOP"
+
+LAST_STEP="mount squashfs"
+if ! mount -t squashfs -o ro "$LOOP" /newroot; then
+    last_step_err="mount squashfs failed"
+    LAST_STEP="$last_step_err"
+    emergency "mount of the squashfs root failed"
+fi
+if [ ! -x /newroot/sbin/init ] && [ ! -x /newroot/usr/sbin/init ]; then
+    LAST_STEP="init missing in rootfs"
+    emergency "init not found in the live filesystem (/sbin/init)"
+fi
+kmark "009" "root filesystem mounted (squashfs on $LOOP)"
+info "filesystem principale montato, init presente"
+
+# Pass the initramfs log to the real system: /run is a tmpfs that stays
+# mounted after switch_root.
+mkdir -p /newroot/run
+if mount -t tmpfs -o mode=0755,nosuid,nodev,noexec tmpfs /newroot/run 2>/dev/null; then
+    mkdir -p /newroot/run/dinolinux-debug
+    cp "$BOOTLOG" /newroot/run/dinolinux-debug/initramfs.log 2>/dev/null || true
+    chmod 0600 /newroot/run/dinolinux-debug/initramfs.log 2>/dev/null || true
 fi
 
-mkdir -p /cdrom /newroot
-if ! mount -t iso9660 -o ro /dev/sr0 /cdrom; then
-    echo "dino-live: ISO non montata"
-    exec sh
-fi
-if [ ! -f /cdrom/live/rootfs.squashfs ]; then
-    echo "dino-live: manca /live/rootfs.squashfs"
-    exec sh
-fi
-
-# squashfs via loop.
-if ! losetup /dev/loop0 /cdrom/live/rootfs.squashfs; then
-    echo "dino-live: losetup non riuscito"
-    exec sh
-fi
-if ! mount -t squashfs -o ro /dev/loop0 /newroot; then
-    echo "dino-live: squashfs non montato"
-    exec sh
-fi
-
-echo "dino-live: root pronto, passo a /sbin/init"
+LAST_STEP="exec switch_root"
+kmark "010" "executing switch_root to /sbin/init"
+info "root pronto, passo a /sbin/init"
 exec switch_root /newroot /sbin/init
+# If switch_root returns, it failed: keep PID 1 alive instead of exiting.
+LAST_STEP="switch_root failed"
+emergency "switch_root failed"

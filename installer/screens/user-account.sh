@@ -69,9 +69,11 @@ if [ "${DINO_NONINTERACTIVE:-0}" = 1 ]; then
     fullname=${USER_FULLNAME:-}
     password=${USER_PASSWORD:-}
     root_password=${ROOT_PASSWORD:-}
+    hostname=${HOSTNAME:-dino-pc}
 else
     username=$(ask "$(t installer.username)" "${USER_NAME:-}")
     fullname=$(ask "$(t installer.full_name)" "${USER_FULLNAME:-}")
+    hostname=$(ask "$(t mockup.hostname)" "${HOSTNAME:-dino-pc}")
 
     while :; do
         password=$(ask_secret "$(t installer.password)")
@@ -110,5 +112,6 @@ problem=$(users_check_password "$password" "$username") || problem=
 USER_NAME=$username USER_FULLNAME=$fullname \
 USER_PASSWORD=$password ROOT_PASSWORD=$root_password \
     users_write_conf "$CONF"
+printf 'HOSTNAME=%s\n' "${hostname:-dino-pc}" >> "$CONF"
 
 echo "user=$username home=/home/$username groups=wheel,sudo" >&2

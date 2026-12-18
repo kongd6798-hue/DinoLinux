@@ -46,12 +46,12 @@ terminal_output gfxterm
 menuentry "DinoLinux $profile ($arch)" {
     insmod all_video
     set gfxpayload=text
-    linux /boot/vmlinuz quiet loglevel=3 console=tty0 console=ttyS0,115200 dino.live=1 dino.profile=$profile
+    linux /boot/vmlinuz quiet loglevel=3 console=ttyS0,115200 console=tty0 dino.live=1 dino.profile=$profile
     initrd /boot/initramfs.cpio.gz
 }
 
-menuentry "DinoLinux $profile ($arch) - debug" {
-    linux /boot/vmlinuz loglevel=7 console=tty0 console=ttyS0,115200 dino.live=1 dino.profile=$profile
+menuentry "DinoLinux $profile ($arch) - Diagnostic Boot" {
+    linux /boot/vmlinuz loglevel=7 console=ttyS0,115200 console=tty0 dino.live=1 dino.profile=$profile dino.debug=1
     initrd /boot/initramfs.cpio.gz
 }
 EOF

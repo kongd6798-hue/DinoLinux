@@ -1,55 +1,249 @@
 #!/bin/sh
-# /sbin/init - PID 1 di DinoLinux Lite.
+# /sbin/init - PID 1 of DinoLinux Lite.
 #
-# Il root e' un squashfs montato in sola lettura dall'initramfs. /var, /tmp,
-# /run, /root e /home sono tmpfs: il sistema puo' scrivere senza overlay.
-# Then s6-svscan starts dbus, udev, dino-greeter and the text consoles.
+# Live: the root is a read-only squashfs. /var, /tmp, /run, /root and /home
+# are tmpfs, so the system can write without an overlay.
+# Installed: the root is ext4 on disk. It is remounted read-write and /var,
+# /home and /root stay persistent (the user created by the installer lives
+# here). Then s6-svscan starts dbus, udev, dino-greeter and the consoles.
+#
+# DinoDebug: logs are in /var/log/dinolinux/debug (root only).
+# PID 1 never exits: this script stays alive and runs the emergency shell
+# and s6-svscan as child processes. If either ends, recovery starts again.
 
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 umask 022
 
-mount -t proc proc /proc 2>/dev/null
-mount -t sysfs sysfs /sys 2>/dev/null
-mount -t devtmpfs devtmpfs /dev 2>/dev/null
-mkdir -p /dev/pts /dev/shm /run /tmp
-mount -t devpts devpts /dev/pts 2>/dev/null
-mount -t tmpfs -o mode=1777,nosuid,nodev,noexec tmpfs /dev/shm
-mount -t tmpfs -o mode=1777,nosuid,nodev,noexec tmpfs /tmp
-mount -t tmpfs -o mode=0755,nosuid,nodev,noexec tmpfs /run
+# Console-visible numbered markers (KERN_EMERG passes every loglevel).
+kmark() {
+    if [ -w /dev/kmsg ]; then
+        printf '<0>DINOBOOT-%s: %s\n' "$1" "$2" > /dev/kmsg 2>/dev/null && return 0
+    fi
+    [ -c /dev/console ] && printf 'DINOBOOT-%s: %s\n' "$1" "$2" > /dev/console 2>/dev/null
+    return 0
+}
 
-# Directory che devono essere scrivibili: sono nel squashfs di sola lettura.
-mount -t tmpfs -o mode=0755 tmpfs /var
-mkdir -p /var/log /var/lib /var/cache /var/tmp /var/spool /var/run
-ln -sfn /run /var/run
-# /etc/resolv.conf punta qui: /etc e' in sola lettura. udhcpc poi lo
-# riscrive con i DNS del server DHCP.
-printf 'nameserver 1.1.1.1\n' > /run/resolv.conf
-mount -t tmpfs -o mode=0755,nosuid,nodev tmpfs /home
-mount -t tmpfs -o mode=0700 tmpfs /root
+say() {
+    if [ "$DEBUG_MODE" = 1 ]; then
+        if [ -w /dev/kmsg ]; then
+            printf '<6>dino-init: %s\n' "$*" > /dev/kmsg 2>/dev/null || true
+        else
+            echo "dino-init: $*"
+        fi
+    fi
+}
 
-# Utente dino: /home e' tmpfs, quindi la home va creata a ogni avvio.
-mkdir -p /home/dino
-chown 1000:1000 /home/dino
-chmod 0700 /home/dino
-if [ -d /etc/skel ]; then
-    cp -a /etc/skel/. /home/dino/ 2>/dev/null
+log_msg() {
+    if [ -x /usr/bin/dino-debug ]; then
+        /usr/bin/dino-debug "$@" 2>/dev/null || true
+    fi
+}
+
+# Interactive recovery shell runs as a child: EOF or "exit" only restarts it.
+# The script itself (PID 1) stays in this endless loop. setsid + cttyhack
+# give the shell a controlling terminal on the real console (no job-control
+# warning, usable keyboard on tty0).
+console_emergency() {
+    msg=$1
+    while :; do
+        started=0
+        for tty in /dev/console /dev/tty0 /dev/tty1 /dev/ttyS0; do
+            [ -c "$tty" ] || continue
+            if ( : <"$tty" >"$tty" ) 2>/dev/null; then
+                started=1
+                /bin/busybox setsid /bin/busybox cttyhack /bin/sh -i \
+                    <"$tty" >"$tty" 2>&1
+                break
+            fi
+        done
+        if [ "$started" = 1 ]; then
+            sleep 2
+        else
+            kmark "ERR-NOCONSOLE" "no usable console/tty: $msg"
+            sleep 5
+        fi
+    done
+}
+
+emergency() {
+    msg=$1
+    kmark "ERR-INIT" "$msg"
+    echo "dino-init: ERRORE: $msg" >&2
+    printf '<3>dino-init: ERRORE: %s\n' "$msg" > /dev/kmsg 2>/dev/null || true
+    log_msg INIT CRITICAL "$msg" "E-INIT" "boot" "failed"
+    echo "dino-init: avvio in modalita di recupero. Shell di emergenza."
+    printf '<3>dino-init: avvio in modalita di recupero. Shell di emergenza.\n' > /dev/kmsg 2>/dev/null || true
+    console_emergency "$msg"
+}
+
+mkdir -p /proc /sys /dev /run /tmp
+mount -t proc proc /proc 2>/dev/null || true
+mount -t sysfs sysfs /sys 2>/dev/null || true
+mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+# After devtmpfs: a mkdir done before would be covered by devtmpfs.
+mkdir -p /dev/pts /dev/shm
+
+# /proc/cmdline is readable only after /proc is mounted.
+CMDLINE=$(cat /proc/cmdline 2>/dev/null)
+DEBUG_MODE=0
+case " $CMDLINE " in
+    *" dino.debug=1 "*) DEBUG_MODE=1 ;;
+esac
+[ "$DEBUG_MODE" = 1 ] && export DINO_DEBUG_VERBOSE=1
+
+BUILD_ID=$(cat /etc/dino/build-id 2>/dev/null | head -n 1)
+if [ -z "$BUILD_ID" ]; then
+    for w in $CMDLINE; do
+        case "$w" in dino.build=*) BUILD_ID=${w#dino.build=} ;; esac
+    done
 fi
-chown -R 1000:1000 /home/dino 2>/dev/null
+[ -n "$BUILD_ID" ] || BUILD_ID=unknown
+MODE=normal
+[ "$DEBUG_MODE" = 1 ] && MODE=diagnostic
+kmark "000" "BUILD=$BUILD_ID MODE=$MODE"
+kmark "011" "starting system init (/sbin/init, build=$BUILD_ID mode=$MODE)"
+say "filesystem di base pronti"
+
+# Live ISO vs installed system: the ISO passes dino.live=1 to the kernel.
+LIVE=0
+case " $CMDLINE " in
+    *" dino.live=1 "*) LIVE=1 ;;
+esac
+mount -t devpts devpts /dev/pts 2>/dev/null || true
+mount -t tmpfs -o mode=1777,nosuid,nodev,noexec tmpfs /dev/shm 2>/dev/null || true
+mount -t tmpfs -o mode=1777,nosuid,nodev,noexec tmpfs /tmp 2>/dev/null || true
+# The initramfs may have mounted /run already to pass its log.
+if ! grep -q ' /run ' /proc/mounts 2>/dev/null; then
+    mount -t tmpfs -o mode=0755,nosuid,nodev,noexec tmpfs /run 2>/dev/null || true
+fi
+
+if [ "$LIVE" = 1 ]; then
+    # Directories that must be writable: they are in the read-only squashfs.
+    mount -t tmpfs -o mode=0755 tmpfs /var 2>/dev/null || true
+    mkdir -p /var/log /var/lib /var/cache /var/tmp /var/spool /var/run
+    ln -sfn /run /var/run
+    mount -t tmpfs -o mode=0755,nosuid,nodev tmpfs /home 2>/dev/null || true
+    mount -t tmpfs -o mode=0700 tmpfs /root 2>/dev/null || true
+
+    # User dino: /home is tmpfs, so the home is created at every boot.
+    mkdir -p /home/dino
+    chown 1000:1000 /home/dino 2>/dev/null || true
+    chmod 0700 /home/dino 2>/dev/null || true
+    if [ -d /etc/skel ]; then
+        cp -a /etc/skel/. /home/dino/ 2>/dev/null || true
+    fi
+    chown -R 1000:1000 /home/dino 2>/dev/null || true
+    say "root live: squashfs in sola lettura, tmpfs per i dati"
+else
+    # Installed system: the kernel mounts the root read-only (ro).
+    mount -o remount,rw / 2>/dev/null || true
+    mkdir -p /var/log /var/lib /var/cache /var/tmp /var/spool /var/run
+    ln -sfn /run /var/run 2>/dev/null || true
+    # UEFI: mount the ESP from fstab so /boot/efi shows the GRUB files.
+    if grep -q ' /boot/efi ' /etc/fstab 2>/dev/null; then
+        mount /boot/efi 2>/dev/null || true
+    fi
+    say "sistema installato: root rimontato in scrittura"
+fi
+
+# --- DinoDebug ---------------------------------------------------------------
+DINO_SESSION=$(tr -d '-' < /proc/sys/kernel/random/boot_id 2>/dev/null)
+[ -n "$DINO_SESSION" ] || DINO_SESSION=$(date -u +%Y%m%d-%H%M%S 2>/dev/null)
+[ -n "$DINO_SESSION" ] || DINO_SESSION=unknown
+export DINO_SESSION
+DEBUG_DIR=/var/log/dinolinux/debug
+mkdir -p /var/log/dinolinux 2>/dev/null || true
+mkdir -p "$DEBUG_DIR/sessions/$DINO_SESSION" 2>/dev/null || true
+chmod 0700 /var/log/dinolinux "$DEBUG_DIR" "$DEBUG_DIR/sessions" \
+    "$DEBUG_DIR/sessions/$DINO_SESSION" 2>/dev/null || true
+for f in boot.log kernel.log init.log services.log hardware.log errors.log; do
+    if [ -d "$DEBUG_DIR/sessions/$DINO_SESSION" ]; then
+        cat /dev/null >> "$DEBUG_DIR/sessions/$DINO_SESSION/$f" 2>/dev/null || true
+        chmod 0600 "$DEBUG_DIR/sessions/$DINO_SESSION/$f" 2>/dev/null || true
+        ln -sfn "sessions/$DINO_SESSION/$f" "$DEBUG_DIR/$f" 2>/dev/null || true
+    fi
+done
+printf '%s\n' "$DINO_SESSION" > /run/dino-session 2>/dev/null || true
+chmod 0600 /run/dino-session 2>/dev/null || true
+
+# Log from the initramfs, when present.
+if [ -f /run/dinolinux-debug/initramfs.log ]; then
+    cp /run/dinolinux-debug/initramfs.log \
+        "$DEBUG_DIR/sessions/$DINO_SESSION/initramfs.log" 2>/dev/null || true
+    chmod 0600 "$DEBUG_DIR/sessions/$DINO_SESSION/initramfs.log" 2>/dev/null || true
+    ln -sfn "sessions/$DINO_SESSION/initramfs.log" "$DEBUG_DIR/initramfs.log" 2>/dev/null || true
+    cat "$DEBUG_DIR/sessions/$DINO_SESSION/initramfs.log" \
+        >> "$DEBUG_DIR/boot.log" 2>/dev/null || true
+fi
+
+PROFILE=$(cat /etc/dino/profile 2>/dev/null)
+log_msg BOOT INFO "DinoLinux boot: build $BUILD_ID, kernel $(uname -r), arch $(uname -m), profile ${PROFILE:-unknown}" \
+    "BOOT" "init" "started"
+log_msg INIT INFO "PID 1 init started (live=$LIVE, debug=$DEBUG_MODE, build=$BUILD_ID)" "INIT" "init" "started"
+
+# Kernel log (limited to stay small).
+if command -v dmesg >/dev/null 2>&1; then
+    dmesg 2>/dev/null | tail -n 2000 >> "$DEBUG_DIR/kernel.log" 2>/dev/null || true
+    chmod 0600 "$DEBUG_DIR/kernel.log" 2>/dev/null || true
+    log_msg KERNEL INFO "kernel log captured from dmesg" "KLOG" "capture" "ok"
+fi
+
+# Hardware essentials, without personal data.
+{
+    echo "timestamp=$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null) session=$DINO_SESSION"
+    echo "build=$BUILD_ID"
+    echo "arch=$(uname -m 2>/dev/null) kernel=$(uname -r 2>/dev/null) profile=${PROFILE:-unknown}"
+    echo "cmdline=$CMDLINE"
+    grep -m1 -E '^(model name|Hardware)' /proc/cpuinfo 2>/dev/null || true
+    grep -E '^(MemTotal|MemAvailable):' /proc/meminfo 2>/dev/null || true
+    if [ -d /sys/firmware/efi ]; then echo "firmware=uefi"; else echo "firmware=bios"; fi
+    echo "block_devices=$(ls /sys/class/block 2>/dev/null | tr '\n' ' ')"
+} >> "$DEBUG_DIR/hardware.log" 2>/dev/null || true
+chmod 0600 "$DEBUG_DIR/hardware.log" 2>/dev/null || true
+log_msg HARDWARE INFO "basic hardware information collected" "HW" "collect" "ok"
+say "DinoDebug attivo: sessione $DINO_SESSION"
+
+# /etc/resolv.conf points here: udhcpc then rewrites it with the DHCP DNS.
+printf 'nameserver 1.1.1.1\n' > /run/resolv.conf
 
 hostname -F /etc/hostname 2>/dev/null || hostname dinolinux
-ip link set lo up 2>/dev/null
+ip link set lo up 2>/dev/null || true
 
-# Hardening di base.
-sysctl -q -w fs.suid_dumpable=0 2>/dev/null
-sysctl -q -w net.ipv4.conf.all.forwarding=0 2>/dev/null
-sysctl -q -w net.ipv4.conf.all.accept_redirects=0 2>/dev/null
+# Basic hardening.
+sysctl -q -w fs.suid_dumpable=0 2>/dev/null || true
+sysctl -q -w net.ipv4.conf.all.forwarding=0 2>/dev/null || true
+sysctl -q -w net.ipv4.conf.all.accept_redirects=0 2>/dev/null || true
 
-# Supervisore dei servizi. Il root e' in sola lettura: s6-svscan scrive
-# la sua FIFO di controllo nella directory scansionata, quindi si usa una
-# copia scrivibile. /var e' tmpfs senza noexec (/run ce l'ha).
+# Service supervisor. s6-svscan writes its control FIFO in the scanned
+# directory, so a writable copy in /var is used.
+if [ ! -d /etc/service ]; then
+    emergency "directory /etc/service missing"
+fi
 rm -rf /var/service
-mkdir -p /var/service
-cp -a /etc/service/. /var/service/
-chmod 0755 /var/service /var/service/*
-exec /usr/bin/s6-svscan /var/service
+if ! mkdir -p /var/service; then
+    emergency "creation of /var/service failed"
+fi
+if ! cp -a /etc/service/. /var/service/; then
+    emergency "copy of services to /var/service failed"
+fi
+chmod 0755 /var/service /var/service/* 2>/dev/null || true
+
+if [ ! -x /usr/bin/s6-svscan ]; then
+    emergency "s6-svscan not found or not executable"
+fi
+# Validate that the binary can really be executed before starting the loop.
+if /usr/bin/s6-svscan -h >/dev/null 2>&1; then
+    : # any exit code is fine here; only a load failure matters
+fi
+log_msg SERVICES INFO "services prepared in /var/service" "S6" "prepare" "ok"
+log_msg SERVICES INFO "starting s6-svscan as a child of PID 1" "S6" "start" "started"
+say "avvio s6-svscan"
+kmark "012" "starting s6-svscan (supervised by PID 1)"
+
+# Loop forever: if s6-svscan ends (or cannot be executed), PID 1 stays
+# alive and opens the emergency shell. Never use "exec" here.
+while :; do
+    /usr/bin/s6-svscan /var/service
+    emergency "s6-svscan terminated unexpectedly"
+done

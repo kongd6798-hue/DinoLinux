@@ -1,0 +1,90 @@
+#!/bin/sh
+# installer/gui/dino-install-gui - GTK3 (yad) front end for the installer.
+
+set -u
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+ROOT_DIR=$(cd "$HERE/../.." && pwd)
+for _base in "$HERE/../lib" "/usr/share/dino/installer/lib" "/usr/lib/dino/installer/lib" "$ROOT_DIR/installer/lib"; do
+    [ -d "$_base" ] && { LIB=$_base; break; }
+done
+[ -n "${LIB:-}" ] || { echo "libs not found" >&2; exit 1; }
+
+CONF=${1:-/tmp/dino-install.conf}
+: > "$CONF"
+
+if ! command -v yad >/dev/null 2>&1; then
+    # fall back to TUI
+    exec "${ROOT_DIR}/installer/tui/dino-install-tui" "$CONF"
+fi
+
+. "$LIB/detect.sh"
+
+# Welcome
+yad --title="DinoLinux" --text="$(t installer.welcome_title 2>/dev/null || echo Welcome)" \
+    --text-align=center --width=520 --height=320 --button="Next:0" --button="Cancel:1" || exit 1
+
+# Language & region: reuse TUI screen (dialog/yad) by sourcing
+if [ -x "$ROOT_DIR/installer/screens/language-region.sh" ]; then
+    "$ROOT_DIR/installer/screens/language-region.sh" "$CONF" || exit 1
+fi
+
+# Hardware summary
+yad --title="Hardware" --text="$(hardware_summary)" --width=420 --height=240 --button="Next:0" || exit 1
+
+# Profile
+_prof=lite
+[ -r /etc/os-release ] && _prof=$(sed -n 's/^PROFILE=//p' /etc/os-release | tr -d '"')
+printf 'PROFILE=%s\n' "${_prof:-lite}" >> "$CONF"
+
+# Disk selection: build yad list
+_disklist=$(list_disks | awk -F'\t' '{ printf "%s\n%s GB - %s (removable=%s)\n", $1, int($2/1024/1024/1024), $3, $4 }')
+_sel=$(printf '%s\n' "$_disklist" | yad --list --title="Disk" --text="Choose the disk" \
+    --column="Device" --column="Description" --width=520 --height=260 \
+    --button="Next:0" --button="Cancel:1" 2>/dev/null | cut -d'|' -f1)
+[ -n "${_sel:-}" ] || exit 1
+is_disk_safe "$_sel" || { yad --error --text="Disk not safe"; exit 1; }
+printf 'DISK=%s\n' "$_sel" >> "$CONF"
+_FIRMWARE=$(detect_firmware)
+printf 'FIRMWARE=%s\nSWAP=none\nSCHEME=erase\n' "$_FIRMWARE" >> "$CONF"
+
+# User account: reuse TUI screen
+if [ -x "$ROOT_DIR/installer/screens/user-account.sh" ]; then
+    "$ROOT_DIR/installer/screens/user-account.sh" "$CONF" || exit 1
+fi
+
+# Summary + confirm
+_disk=$(sed -n 's/^DISK=//p' "$CONF" | tail -n 1)
+_user=$(sed -n 's/^USER_NAME=//p' "$CONF" | tail -n 1)
+yad --title="Summary" --text="Disk: $_disk\nUser: $_user\n\nType INSTALL in the box to confirm." \
+    --form --field="Confirm" "" --width=420 --height=220 --button="Install:0" --button="Cancel:1" >/tmp/dino-confirm.txt || exit 1
+_c=$(cut -d'|' -f1 /tmp/dino-confirm.txt)
+[ "$_c" = "INSTALL" ] || { yad --error --text="Confirmation failed"; exit 1; }
+
+# Run install with progress
+mkfifo /tmp/dino-progress 2>/dev/null || true
+DINO_CONFIRM=INSTALL dino-install "$CONF" >/tmp/dino-install.out 2>&1 &
+_pid=$!
+(
+    _p=0
+    while kill -0 $_pid 2>/dev/null; do
+        if [ -r /tmp/dino-progress ]; then
+            read -r _p </tmp/dino-progress 2>/dev/null || true
+        fi
+        echo "# Installing... $_p%"
+        echo "$_p"
+        sleep 1
+    done
+) | yad --progress --title="Installing DinoLinux" --width=420 --height=120 --auto-close
+wait $_pid
+_rc=$?
+rm -f /tmp/dino-progress
+
+if [ $_rc -ne 0 ]; then
+    yad --error --text="Installation failed. See /var/log/dino-install.log"
+    exit 1
+fi
+
+yad --title="Done" --text="$(t installer.done_body 2>/dev/null || echo Done)" \
+    --width=420 --height=160 --button="Restart:0" --button="Close:1"
+exit 0

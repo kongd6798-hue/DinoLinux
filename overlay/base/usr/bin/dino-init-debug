@@ -1,0 +1,52 @@
+#!/bin/sh
+# dino-init-debug - prepare DinoDebug for the Core profile (PID 1 in RAM).
+# Called once by /sbin/init before s6-svscan. Safe to fail: boot continues.
+
+DEBUG_MODE=0
+case " $(cat /proc/cmdline 2>/dev/null) " in
+    *" dino.debug=1 "*) DEBUG_MODE=1 ;;
+esac
+[ "$DEBUG_MODE" = 1 ] && export DINO_DEBUG_VERBOSE=1
+
+DINO_SESSION=$(tr -d '-' < /proc/sys/kernel/random/boot_id 2>/dev/null)
+[ -n "$DINO_SESSION" ] || DINO_SESSION=$(date -u +%Y%m%d-%H%M%S 2>/dev/null)
+[ -n "$DINO_SESSION" ] || DINO_SESSION=unknown
+export DINO_SESSION
+
+DEBUG_DIR=/var/log/dinolinux/debug
+mkdir -p /var/log/dinolinux 2>/dev/null || true
+mkdir -p "$DEBUG_DIR/sessions/$DINO_SESSION" 2>/dev/null || true
+chmod 0700 /var/log/dinolinux "$DEBUG_DIR" "$DEBUG_DIR/sessions" \
+    "$DEBUG_DIR/sessions/$DINO_SESSION" 2>/dev/null || true
+for f in boot.log kernel.log init.log services.log hardware.log errors.log; do
+    : >> "$DEBUG_DIR/sessions/$DINO_SESSION/$f" 2>/dev/null || true
+    chmod 0600 "$DEBUG_DIR/sessions/$DINO_SESSION/$f" 2>/dev/null || true
+    ln -sfn "sessions/$DINO_SESSION/$f" "$DEBUG_DIR/$f" 2>/dev/null || true
+done
+printf '%s\n' "$DINO_SESSION" > /run/dino-session 2>/dev/null || true
+
+if command -v dmesg >/dev/null 2>&1; then
+    dmesg 2>/dev/null | tail -n 2000 >> "$DEBUG_DIR/kernel.log" 2>/dev/null || true
+    chmod 0600 "$DEBUG_DIR/kernel.log" 2>/dev/null || true
+fi
+
+PROFILE=$(cat /etc/dino/profile 2>/dev/null)
+{
+    echo "timestamp=$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null) session=$DINO_SESSION"
+    echo "arch=$(uname -m 2>/dev/null) kernel=$(uname -r 2>/dev/null) profile=${PROFILE:-core}"
+    echo "cmdline=$(cat /proc/cmdline 2>/dev/null)"
+    grep -m1 -E '^(model name|Hardware)' /proc/cpuinfo 2>/dev/null || true
+    grep -E '^(MemTotal|MemAvailable):' /proc/meminfo 2>/dev/null || true
+    echo "block_devices=$(ls /sys/class/block 2>/dev/null | tr '\n' ' ')"
+} >> "$DEBUG_DIR/hardware.log" 2>/dev/null || true
+chmod 0600 "$DEBUG_DIR/hardware.log" 2>/dev/null || true
+
+if [ -x /usr/bin/dino-debug ]; then
+    /usr/bin/dino-debug BOOT INFO "DinoLinux Core boot: kernel $(uname -r), arch $(uname -m)" \
+        "BOOT" "init" "started" 2>/dev/null || true
+    /usr/bin/dino-debug INIT INFO "PID 1 init avviato (debug=$DEBUG_MODE)" \
+        "INIT" "init" "started" 2>/dev/null || true
+    /usr/bin/dino-debug HARDWARE INFO "informazioni hardware di base acquisite" \
+        "HW" "collect" "ok" 2>/dev/null || true
+fi
+exit 0

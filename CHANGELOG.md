@@ -102,6 +102,11 @@ calendar versions (`YYYY.MM`).
 - README rewritten with project status, limits and verified results.
 - Documentation files renamed to English names (`01-architecture.md`,
   `08-security.md`, `10-risks.md`).
+- First physical hardware test: HP Pavilion 15 Live USB boot, graphical login
+  and desktop (dino-shell) PASS on 2026-12-18, with good initial fluidity.
+  Installation on physical hardware remains NOT TESTED. Previous physical
+  tests on the same machine (kernel panic, emergency shell) remain in the
+  test history and led to the initramfs, console and TTY fixes.
 
 ### Fixed
 

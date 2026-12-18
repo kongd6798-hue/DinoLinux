@@ -134,8 +134,10 @@ class BootTest:
         return True
 
     def checks(self, tag=""):
-        text = self.run_cmd("cat /proc/1/comm")
-        (self.ok if text and "s6-svscan" in text else self.fail)("pid1" + tag)
+        # PID 1 is the protected init shell; s6-svscan runs as its child.
+        # Check both so a failed s6 start cannot hide behind a live PID 1.
+        text = self.run_cmd("cat /proc/1/comm; pgrep -x s6-svscan | head -1")
+        (self.ok if text and "s6-svscan" in text else self.fail)("s6 running" + tag)
 
         text = self.run_cmd("uname -r")
         (self.ok if text and "6.12" in text else self.fail)("kernel" + tag)

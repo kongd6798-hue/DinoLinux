@@ -1,0 +1,82 @@
+#!/bin/sh
+# dino-debug - lightweight logger for DinoDebug.
+#
+# Usage: dino-debug COMPONENT LEVEL MESSAGE [ERROR_CODE] [OPERATION] [OUTCOME]
+# Components: BOOT KERNEL INIT SERVICES HARDWARE
+# Levels: DEBUG INFO WARNING ERROR CRITICAL
+#
+# Configuration: /etc/dino/debug.conf
+#   DINO_DEBUG=1|0              enable or disable logging
+#   DINO_DEBUG_MAX_BYTES=1048576 maximum size of one log file before rotation
+#   DINO_DEBUG_CONSOLE=0|1      also print the message to stderr
+# Environment DINO_DEBUG=0 or DINO_DEBUG_DIR override the file.
+# Never pass passwords, tokens or personal data in MESSAGE.
+
+[ -f /etc/dino/debug.conf ] && . /etc/dino/debug.conf 2>/dev/null
+[ "${DINO_DEBUG:-1}" = "0" ] && exit 0
+
+comp=${1:-BOOT}
+lvl=${2:-INFO}
+msg=${3:-}
+code=${4:-}
+op=${5:-}
+outcome=${6:-}
+
+case "$lvl" in
+    DEBUG|INFO|WARNING|ERROR|CRITICAL) ;;
+    *) lvl=INFO ;;
+esac
+
+# DEBUG is written only in diagnostic mode (dino.debug=1) or if verbose.
+if [ "$lvl" = DEBUG ] && [ "${DINO_DEBUG_VERBOSE:-0}" != 1 ]; then
+    case " $(cat /proc/cmdline 2>/dev/null) " in
+        *" dino.debug=1 "*) ;;
+        *) exit 0 ;;
+    esac
+fi
+
+case "$comp" in
+    BOOT) file=boot.log ;;
+    KERNEL) file=kernel.log ;;
+    INIT) file=init.log ;;
+    SERVICES) file=services.log ;;
+    HARDWARE) file=hardware.log ;;
+    *) file=init.log ;;
+esac
+
+dir=${DINO_DEBUG_DIR:-/var/log/dinolinux/debug}
+[ -d "$dir" ] || mkdir -p "$dir" 2>/dev/null || exit 0
+chmod 0700 "$dir" 2>/dev/null || true
+
+sid=${DINO_SESSION:-}
+[ -n "$sid" ] || sid=$(cat /run/dino-session 2>/dev/null)
+[ -n "$sid" ] || sid=$(tr -d '-' < /proc/sys/kernel/random/boot_id 2>/dev/null)
+[ -n "$sid" ] || sid=unknown
+arch=$(uname -m 2>/dev/null)
+ker=$(uname -r 2>/dev/null)
+prof=$(cat /etc/dino/profile 2>/dev/null)
+line="$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null)|sid=$sid|arch=$arch|kernel=$ker|profile=${prof:-unknown}|component=$comp|level=$lvl|op=$op|result=$outcome|code=$code|$msg"
+
+append() {
+    f=$1
+    max=${DINO_DEBUG_MAX_BYTES:-1048576}
+    case "$max" in
+        ''|*[!0-9]*) max=1048576 ;;
+    esac
+    if [ -f "$f" ]; then
+        sz=$(wc -c < "$f" 2>/dev/null || echo 0)
+        if [ "${sz:-0}" -ge "$max" ] 2>/dev/null; then
+            mv -f "$f" "$f.1" 2>/dev/null || true
+        fi
+    fi
+    printf '%s\n' "$line" >> "$f" 2>/dev/null || return 0
+    chmod 0600 "$f" 2>/dev/null || true
+}
+
+append "$dir/$file"
+case "$lvl" in
+    ERROR|CRITICAL) append "$dir/errors.log" ;;
+esac
+
+[ "${DINO_DEBUG_CONSOLE:-0}" = "1" ] && printf '[%s][%s] %s\n' "$comp" "$lvl" "$msg" >&2
+exit 0

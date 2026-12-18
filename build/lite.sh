@@ -101,22 +101,42 @@ chmod 4755 "$R/usr/bin/sudo"
     "$ROOT/packages/dino-power/power.c"
 chmod 4755 "$R/usr/bin/dino-power"
 
+# -- 3b. kernel modules ------------------------------------------------------
+log "installing kernel modules"
+MODSRC="$OUT/kernel/$arch/modules"
+if [ -d "$MODSRC/lib/modules" ]; then
+    mkdir -p "$R/lib/modules" "$R/boot"
+    cp -a "$MODSRC/lib/modules/." "$R/lib/modules/"
+    if [ -f "$OUT/kernel/$arch/bzImage" ]; then
+        cp "$OUT/kernel/$arch/bzImage" "$R/boot/vmlinuz"
+    fi
+    log "modules: $(ls "$R/lib/modules")"
+fi
+
 # -- 4. profile overlay -------------------------------------------------------
 log "applying overlay/lite and overlay/base"
+# Debian ships /etc/X11/Xresources as a directory; our overlay has a file.
+rm -rf "$R/etc/X11/Xresources"
 # Debian uses usrmerge: /sbin and /bin are links to usr/*. Copy to the real
 # paths, not to the overlay directories.
 mkdir -p "$R/usr/sbin" "$R/usr/bin" "$R/usr/share/xsessions" \
     "$R/etc/udhcpc" "$R/etc/service"
+# Remove the symlink shipped by Debian (/usr/sbin/init -> systemd), or cp
+# would write our script into the target of the link.
+rm -f "$R/usr/sbin/init"
 cp "$ROOT/overlay/lite/sbin/init" "$R/usr/sbin/init"
+chmod 0755 "$R/usr/bin/dino-debug" 2>/dev/null || true
 cp -a "$ROOT/overlay/lite/etc/." "$R/etc/"
 # Lite uses dino-greeter on the X server: no getty on VT 1 and no LightDM.
 rm -rf "$R/etc/service/getty-tty1" "$R/etc/service/lightdm" \
     "$R/etc/lightdm"
 cp -a "$ROOT/overlay/lite/usr/bin/." "$R/usr/bin/"
+chmod 0755 "$R/usr/bin/dino-debug" 2>/dev/null || true
 cp -a "$ROOT/overlay/lite/usr/share/xsessions/." "$R/usr/share/xsessions/"
-mkdir -p "$R/usr/share/applications" "$R/usr/share/dino/browser"
+mkdir -p "$R/usr/share/applications" "$R/usr/share/dino/browser" "$R/usr/share/dino/installer"
 cp -a "$ROOT/overlay/lite/usr/share/applications/." "$R/usr/share/applications/"
 cp -a "$ROOT/overlay/lite/usr/share/dino/browser/." "$R/usr/share/dino/browser/"
+cp -a "$ROOT/overlay/lite/usr/share/dino/installer/." "$R/usr/share/dino/installer/"
 chmod 0644 "$R/usr/share/dino/browser/home.html" \
     "$R/usr/share/applications/dino-browser.desktop"
 cp "$ROOT/overlay/base/etc/udhcpc/default.script" \
@@ -126,7 +146,12 @@ chmod 0755 "$R/usr/sbin/init" "$R"/etc/service/*/run \
     "$R/usr/bin/dino-session" "$R/usr/bin/dino-wallpaper" \
     "$R/usr/bin/dino-terminal" "$R/usr/bin/dino-welcome" \
     "$R/usr/bin/dino" "$R/usr/bin/dino-browser" \
+    "$R/usr/bin/dino-install" "$R/usr/bin/dino-install-tui" \
+    "$R/usr/bin/dino-install-gui" \
     "$R/etc/dino/terminal.rc" "$R/etc/udhcpc/default.script" 2>/dev/null || true
+# installer scripts must be executable too
+find "$R/usr/share/dino/installer" -type f \( -name '*.sh' -o -name 'dino-install*' \) \
+    -exec chmod 0755 {} \; 2>/dev/null || true
 
 # /etc is inside the read-only squashfs: resolv.conf must point to
 # /run (tmpfs). init writes the initial value, udhcpc the DHCP DNS.
@@ -273,6 +298,10 @@ VERSION_ID="$VERSION"
 HOME_URL="https://dinolinux.org/"
 PROFILE="$profile"
 EOF
+
+# Mount point for the installer target.
+mkdir -p "$R/target"
+chmod 0755 "$R/target"
 
 # Permissions of the sensitive files.
 chmod 0600 "$R/etc/shadow"

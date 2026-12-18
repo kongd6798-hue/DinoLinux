@@ -92,6 +92,9 @@ setperm var 0755
 setperm var/log 0755
 setperm usr/bin/passwd 0755
 setperm usr/bin/sudo 4755
+setperm usr/bin/dino-debug 0755
+setperm usr/bin/dino-init-debug 0755
+setperm usr/bin/dino-core-supervise 0755
 setperm etc/dino 0755
 for _f in "$R"/etc/dino/*; do
     [ -f "$_f" ] && chmod 0644 "$_f"

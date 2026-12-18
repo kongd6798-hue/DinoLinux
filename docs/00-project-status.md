@@ -3,7 +3,7 @@
 This page is the single place where the project says what is done, what is tested and
 what is only planned. If another document disagrees with this one, this page wins.
 
-Last updated: 2026-12-16 (phase 4A: Dino Browser; phase 3F.2: shell stability and fluidity).
+Last updated: 2026-12-18 (first physical HP Pavilion 15 Live boot PASS; installer still QEMU-only).
 
 ## 1. How to read the labels
 
@@ -22,7 +22,7 @@ because it compiled.
 | Area | Designed | Implemented | Tested | Hardware |
 |---|---|---|---|---|
 | Core console system | Yes | Yes | QEMU BIOS + UEFI | No |
-| Lite desktop | Yes | Yes | QEMU BIOS | No |
+| Lite desktop | Yes | Yes | QEMU BIOS | Yes — HP Pavilion 15 Live boot, login, desktop (2026-12-18) |
 | Lite login screen (`dino-greeter`) | Yes | Yes | QEMU BIOS: login, wrong password, logout, light theme, Italian | No |
 | Lite UI refresh | Yes | Yes | QEMU, screenshots, RAM | No |
 | Lite desktop shell (`dino-shell`) | Yes | Yes | QEMU: dock, panel, desktop icons, menu, search, context menu, settings, drag (code), RAM 94 MB | No |
@@ -33,7 +33,7 @@ because it compiled.
 | x86 32-bit Lite | Yes | No | No | No |
 | Desktop profile (Xfce) | Yes | No | No | No |
 | `dino-pkg` | Yes | No | No | No |
-| Installer | Yes | No | No | No |
+| Installer | Yes | Yes (engine, TUI, GUI, disk detection, partitioning, extraction, GRUB) | Yes: QEMU BIOS + UEFI install, reboot from disk, safety test, `make test-lite` regression | No — not tested on real hardware |
 | Signed repositories | Yes | No | No | No |
 | Secure Boot | Yes | No | No | No |
 
@@ -55,6 +55,9 @@ what it checks and the result of the last run.
 | `make test-browser` | Dino Browser integration and functions: files, default browser, dock, homepage, HTTPS example.com, Wikipedia, GitHub, DuckDuckGo search, copy/paste, find/zoom, bookmark, history, real download from GitHub, downloads window, PDF, five tabs, close, poweroff, RAM | PASS |
 | `make test-shell` | dino-shell stability: open/close terminal, file manager, editor, multiple windows, 50 open/close cycles, window drag/resize, light/dark wallpaper, logout/login; CPU, wakeups, RSS, zombies | PASS |
 | `scripts/qemu-lite-video-test.py` | Boot matrix: BIOS/UEFI × standard VGA/virtio-gpu; X server and `dino-greeter` alive on each video device | PASS (4/4) |
+| `scripts/qemu-installer-test.py --mode bios` | Install on a virtual disk (MBR/ext4), boot the disk without the ISO: GRUB, kernel, fstab, users, s6, greeter, X, network, live markers removed | PASS (28 checks) |
+| `scripts/qemu-installer-test.py --mode uefi` | The same with OVMF, GPT + ESP; ESP files and `/boot/efi` mounted | PASS (30 checks) |
+| `scripts/qemu-installer-safety-test.py` | Refuse installs without `DINO_CONFIRM=INSTALL`, with empty disk, live medium or missing device; existing partition table and data unchanged (SHA-256) | PASS (14 checks) |
 
 The Lite test also checks that a light background is applied. Its first version
 reported a false failure because the PPM screen dump was 16-bit; the parser was fixed,
@@ -183,7 +186,7 @@ Real QEMU screen dumps, stored in `docs/images/`:
 - No browser test on x86.
 - No browser test on real hardware, and no heavy-site stress test: the RAM benchmark uses light example.com pages.
 - No shell stability or fluidity stress test on real hardware: the 3F.2 results are from QEMU.
-- No test of the installer, because it does not exist yet.
+- No installer run on real hardware: the installer is tested on QEMU BIOS and UEFI only. The TUI/GUI screens were not clicked through in QEMU, and the full desktop application suite was not repeated after login on the installed disk.
 - The light band behind windows in one QEMU screenshot is not explained. It is
   probably a redraw artifact of the emulated video card, but nobody has checked it on a
   real screen.

@@ -1,0 +1,97 @@
+#!/bin/sh
+# installer/engine/dino-install - DinoLinux installer engine.
+#
+# Reads /tmp/dino-install.conf and installs DinoLinux on the selected disk.
+# All destructive operations require DINO_CONFIRM=INSTALL in the environment.
+#
+# Usage: DINO_CONFIRM=INSTALL dino-install [conf-file]
+
+set -eu
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+ROOT_DIR=$(cd "$HERE/../.." && pwd)
+
+# locate libs
+for _base in "$HERE/../lib" "/usr/share/dino/installer/lib" "/usr/lib/dino/installer/lib" "$ROOT_DIR/installer/lib"; do
+    [ -d "$_base" ] && { LIB=$_base; break; }
+done
+[ -n "${LIB:-}" ] || { echo "installer libs not found" >&2; exit 1; }
+
+. "$LIB/log.sh"
+. "$LIB/detect.sh"
+. "$LIB/partition.sh"
+. "$LIB/extract.sh"
+. "$LIB/bootloader.sh"
+
+CONF=${1:-/tmp/dino-install.conf}
+[ -r "$CONF" ] || { log_error "answer file not found: $CONF"; exit 1; }
+
+log_init
+log_step "Reading $CONF"
+
+get() { sed -n "s/^$1=//p" "$CONF" | tail -n 1; }
+
+DISK=$(get DISK)
+FIRMWARE=$(get FIRMWARE)
+[ -n "$FIRMWARE" ] || FIRMWARE=$(detect_firmware)
+SWAP=$(get SWAP); [ -n "$SWAP" ] || SWAP=none
+HOSTNAME=$(get HOSTNAME)
+[ -n "$HOSTNAME" ] || HOSTNAME=dino-pc
+TARGET=/target
+PARTS_FILE=/tmp/dino-parts
+rm -f "$PARTS_FILE"
+
+# safety: disk must be safe
+is_disk_safe "$DISK" || { log_error "disk not safe or in use: $DISK"; exit 1; }
+[ -b "$DISK" ] || { log_error "not a block device: $DISK"; exit 1; }
+[ "${DINO_CONFIRM:-}" = "INSTALL" ] || { log_error "DINO_CONFIRM=INSTALL required"; exit 1; }
+
+log_step "Firmware: $FIRMWARE"
+log_step "Disk: $DISK ($(disk_model "$DISK"), $(( $(disk_size_bytes "$DISK") / 1024 / 1024 / 1024 )) GB)"
+
+# mount live medium
+log_step "Locating installation medium (optional)"
+MEDIUM=$(mount_live_medium 2>/dev/null) || MEDIUM=
+[ -n "$MEDIUM" ] && log_step "Medium: $MEDIUM" || log_step "No medium mounted; using /boot/vmlinuz from the live image"
+
+# partition
+partition_disk "$DISK" "$FIRMWARE" "$SWAP"
+# shellcheck source=/dev/null
+. "$PARTS_FILE"
+[ -n "${ROOT:-}" ] || { log_error "partitioning failed (no ROOT)"; exit 1; }
+
+# format
+format_partitions
+
+# mount
+mount_target "$ROOT" "${ESP:-}" "$TARGET"
+
+# extract
+extract_rootfs "$MEDIUM" "$TARGET"
+log_percent 50 "rootfs extracted"
+
+# kernel
+install_kernel "$MEDIUM" "$TARGET"
+
+# fstab
+generate_fstab "$TARGET" "$ROOT" "${ESP:-}" "${SWAP:-}"
+
+# configure
+configure_system "$TARGET" "$CONF"
+configure_users "$TARGET" "$CONF"
+
+# bootloader
+install_bootloader "$TARGET" "$DISK" "$FIRMWARE"
+log_percent 90 "bootloader installed"
+
+# final checks
+check_bootloader "$TARGET" "$FIRMWARE" || log_warn "bootloader check inconclusive"
+
+# unmount
+unmount_target "$TARGET"
+rmdir "$TARGET" 2>/dev/null || true
+
+log_percent 100 "done"
+log_step "Installation complete"
+log_to_tty "DinoLinux installed on $DISK"
+exit 0

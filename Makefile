@@ -189,7 +189,8 @@ check:
 		scripts/run-lite-qemu.sh overlay/lite/usr/bin/dino \
 		overlay/lite/usr/bin/dino-welcome overlay/lite/usr/bin/dino-terminal \
 		overlay/lite/usr/bin/dino-session overlay/lite/usr/bin/dino-wallpaper \
-		i18n/lib/*.sh i18n/tz/dino-tz installer/lib/*.sh installer/screens/*.sh; do \
+		i18n/lib/*.sh i18n/tz/dino-tz installer/lib/*.sh installer/screens/*.sh \
+		installer/engine/* installer/tui/* installer/gui/*; do \
 		sh -n "$$f" || { echo "syntax error: $$f"; exit 1; }; \
 	done
 	@python3 i18n/tools/validate.py

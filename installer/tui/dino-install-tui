@@ -1,0 +1,211 @@
+#!/bin/sh
+# installer/tui/dino-install-tui - text UI for the DinoLinux installer.
+# Uses dialog when available, falls back to plain text prompts.
+
+set -u
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+ROOT_DIR=$(cd "$HERE/../.." && pwd)
+for _base in "$HERE/../lib" "/usr/share/dino/installer/lib" "/usr/lib/dino/installer/lib" "$ROOT_DIR/installer/lib"; do
+    [ -d "$_base" ] && { LIB=$_base; break; }
+done
+[ -n "${LIB:-}" ] || { echo "libs not found" >&2; exit 1; }
+
+. "$LIB/log.sh" 2>/dev/null || true
+. "$LIB/detect.sh"
+. "$LIB/region.sh" 2>/dev/null || . "$ROOT_DIR/installer/lib/region.sh"
+. "$ROOT_DIR/installer/lib/users.sh" 2>/dev/null || . "$LIB/../lib/users.sh" 2>/dev/null || true
+
+if [ -r /usr/share/dino/lib/i18n.sh ]; then
+    . /usr/share/dino/lib/i18n.sh
+    i18n_init
+else
+    t() { printf '%s\n' "$1"; }
+fi
+
+CONF=${1:-/tmp/dino-install.conf}
+: > "$CONF"
+DIALOG=0
+command -v dialog >/dev/null 2>&1 && DIALOG=1
+
+say() { printf '%s\n' "$*"; }
+ask() { printf '%s ' "$1" >&2; read -r _a; printf '%s\n' "${_a:-$2}"; }
+
+# --- Welcome ---
+welcome() {
+    if [ "$DIALOG" = 1 ]; then
+        dialog --title "DinoLinux" --msgbox "$(t installer.welcome_title)\n\n$(t installer.welcome_body)" 12 60
+    else
+        say "=== $(t installer.welcome_title) ==="
+        say "$(t installer.welcome_body)"
+        say "Press Enter to continue..."; read -r _
+    fi
+}
+
+# --- Language & region (reuse screen) ---
+language_region() {
+    if [ -x "$ROOT_DIR/installer/screens/language-region.sh" ]; then
+        "$ROOT_DIR/installer/screens/language-region.sh" "$CONF" || return $?
+    elif [ -x /usr/share/dino/installer/screens/language-region.sh ]; then
+        /usr/share/dino/installer/screens/language-region.sh "$CONF"
+    else
+        # inline fallback
+        REGION_LANG=$(region_detect_locale)
+        REGION_KEYBOARD=$(region_detect_keyboard)
+        REGION_TIMEZONE=$(region_detect_timezone)
+        REGION_COUNTRY=$(region_country_for_locale "$REGION_LANG" || true)
+        REGION_DATE=""
+        REGION_TIME=""
+        REGION_LANG=$REGION_LANG REGION_KEYBOARD=$REGION_KEYBOARD REGION_COUNTRY=${REGION_COUNTRY:-} \
+        REGION_TIMEZONE=$REGION_TIMEZONE REGION_DATE=${REGION_DATE:-} REGION_TIME=${REGION_TIME:-} \
+            region_write_conf "$CONF"
+    fi
+}
+
+# --- Hardware ---
+hardware() {
+    _hw=$(hardware_summary)
+    if [ "$DIALOG" = 1 ]; then
+        dialog --title "$(t mockup.hw_processor)" --msgbox "$_hw" 14 60
+    else
+        say "=== Hardware ==="; say "$_hw"; say "Press Enter..."; read -r _
+    fi
+}
+
+# --- Profile ---
+profile() {
+    _prof=lite
+    [ -r /etc/os-release ] && _prof=$(sed -n 's/^PROFILE=//p' /etc/os-release | tr -d '"')
+    printf 'PROFILE=%s\n' "${_prof:-lite}" >> "$CONF"
+}
+
+# --- Disk selection ---
+disk_select() {
+    _disks=$(list_disks)
+    if [ -z "$_disks" ]; then
+        echo "No suitable disk found." >&2; return 1
+    fi
+    if [ "$DIALOG" = 1 ]; then
+        _menu=""
+        while IFS=$(printf '\t') read -r dev sz model rem; do
+            _gb=$((sz / 1024 / 1024 / 1024))
+            _menu="$_menu $dev \"${model:-disk} ${_gb}GB removable=$rem\""
+        done <<EOF
+$_disks
+EOF
+        _sel=$(eval dialog --stdout --menu \"$(t installer.disk_title)\" 20 70 10 $_menu)
+    else
+        say "=== $(t installer.disk_title) ==="
+        _i=1
+        while IFS=$(printf '\t') read -r dev sz model rem; do
+            _gb=$((sz / 1024 / 1024 / 1024))
+            say "$_i) $dev - ${model:-disk} ${_gb}GB (removable=$rem)"
+            _i=$((_i+1))
+        done <<EOF
+$_disks
+EOF
+        printf 'Select disk number: '; read -r _n
+        _sel=$(printf '%s\n' "$_disks" | sed -n "${_n}p" | cut -f1)
+    fi
+    [ -n "${_sel:-}" ] || { echo "no disk selected" >&2; return 1; }
+    # safety check
+    is_disk_safe "$_sel" || { echo "disk not safe" >&2; return 1; }
+    # removable warning
+    if disk_is_removable "$_sel"; then
+        if [ "$DIALOG" = 1 ]; then
+            dialog --yesno "The selected disk is removable. Continue?" 8 50 || return 1
+        else
+            printf 'Removable disk. Continue? (y/N): '; read -r _c; [ "$_c" = "y" ] || return 1
+        fi
+    fi
+    printf 'DISK=%s\n' "$_sel" >> "$CONF"
+    FIRMWARE=$(detect_firmware)
+    printf 'FIRMWARE=%s\n' "$FIRMWARE" >> "$CONF"
+    printf 'SWAP=none\n' >> "$CONF"
+    printf 'SCHEME=erase\n' >> "$CONF"
+}
+
+# --- User account ---
+user_account() {
+    if [ -x "$ROOT_DIR/installer/screens/user-account.sh" ]; then
+        "$ROOT_DIR/installer/screens/user-account.sh" "$CONF"
+    elif [ -x /usr/share/dino/installer/screens/user-account.sh ]; then
+        /usr/share/dino/installer/screens/user-account.sh "$CONF"
+    else
+        # inline minimal
+        printf 'Hostname: '; read -r _h; [ -n "$_h" ] || _h=dino-pc
+        printf 'Username: '; read -r _u
+        printf 'USER_NAME=%s\nHOSTNAME=%s\n' "$_u" "$_h" >> "$CONF"
+    fi
+}
+
+# --- Summary & confirm ---
+summary() {
+    _disk=$(sed -n 's/^DISK=//p' "$CONF" | tail -n 1)
+    _user=$(sed -n 's/^USER_NAME=//p' "$CONF" | tail -n 1)
+    _fw=$(sed -n 's/^FIRMWARE=//p' "$CONF" | tail -n 1)
+    _sz=$(disk_size_bytes "$_disk")
+    _gb=$((_sz / 1024 / 1024 / 1024))
+    _txt="Disk: $_disk ($_gb GB)\nFirmware: $_fw\nScheme: erase whole disk\nUser: $_user\n\nType INSTALL to confirm."
+    if [ "$DIALOG" = 1 ]; then
+        dialog --title "$(t installer.disk_title)" --msgbox "$_txt" 14 60
+        printf 'Type INSTALL to confirm: '; read -r _c
+    else
+        say "$_txt"
+        printf 'Type INSTALL to confirm: '; read -r _c
+    fi
+    [ "$_c" = "INSTALL" ] || { echo "aborted" >&2; return 1; }
+    export DINO_CONFIRM=INSTALL
+}
+
+# --- Run install ---
+run_install() {
+    _disk=$(sed -n 's/^DISK=//p' "$CONF" | tail -n 1)
+    if [ "$DIALOG" = 1 ]; then
+        DINO_CONFIRM=INSTALL DINO_PROGRESS_FIFO=/tmp/dino-progress \
+            dino-install "$CONF" &
+        _pid=$!
+        # progress dialog
+        (
+            _p=0
+            while kill -0 $_pid 2>/dev/null; do
+                if [ -r /tmp/dino-progress ]; then
+                    read -r _p </tmp/dino-progress 2>/dev/null || true
+                fi
+                echo "$_p"
+                sleep 1
+            done
+        ) | dialog --gauge "$(t installer.progress_title)" 10 60 0
+        wait $_pid
+        _rc=$?
+    else
+        DINO_CONFIRM=INSTALL dino-install "$CONF"
+        _rc=$?
+    fi
+    return $_rc
+}
+
+# --- Done ---
+done_screen() {
+    if [ "$DIALOG" = 1 ]; then
+        dialog --title "$(t installer.done_title)" --msgbox "$(t installer.done_body)" 10 50
+    else
+        say "=== $(t installer.done_title) ==="
+        say "$(t installer.done_body)"
+    fi
+}
+
+# --- Main ---
+main() {
+    welcome
+    language_region || exit 1
+    hardware
+    profile
+    disk_select || exit 1
+    user_account || exit 1
+    summary || exit 1
+    run_install || { echo "installation failed" >&2; exit 1; }
+    done_screen
+}
+
+main "$@"

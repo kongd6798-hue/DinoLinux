@@ -1,40 +1,48 @@
 #!/bin/execlineb -S0
-# /sbin/init - PID 1 di DinoLinux (fase 1).
-# Il rootfs e' in RAM: il kernel lo ha scompattato dall'initramfs.
-# Fase 1: s6-svscan diretto. Le dipendenze di s6-rc arrivano in fase 2,
-# quando ci sono piu' servizi da ordinare.
+# /sbin/init - PID 1 of DinoLinux (phase 1).
+# The root is an initramfs in RAM unsquashed by the kernel.
+# Phase 1: direct s6-svscan, supervised by a shell loop so PID 1 never exits.
+# Dependencies with s6-rc arrive in phase 2.
 
 export PATH /usr/bin:/usr/sbin:/bin:/sbin
 export HOME /root
 
-# Filesystem di base.
+# Filesystem base.
 foreground { mount -t proc proc /proc }
 foreground { mount -t sysfs sysfs /sys }
 foreground { mount -t devtmpfs devtmpfs /dev }
 foreground { mkdir -p /dev/pts /dev/shm /run /tmp /var/log }
 foreground { mount -t devpts devpts /dev/pts }
-# Hardening: da /tmp e /dev/shm non si esegue niente, niente setuid.
+# Hardening: nothing executable from /tmp and /dev/shm, no setuid.
 foreground { mount -t tmpfs -o mode=1777,nosuid,nodev,noexec tmpfs /tmp }
 foreground { mount -t tmpfs -o mode=1777,nosuid,nodev,noexec tmpfs /dev/shm }
 foreground { mount -t tmpfs -o mode=0755,nosuid,nodev,noexec tmpfs /run }
 
-# Nome host.
+# Hostname.
 foreground { hostname -F /etc/hostname }
 
-# Hardening di base: niente core dump con dati riservati, IP forwarding off.
+# Basic hardening: no core dumps with private data, IP forwarding off.
 foreground { sysctl -q -w fs.suid_dumpable=0 }
 foreground { sysctl -q -w net.ipv4.conf.all.forwarding=0 }
 foreground { sysctl -q -w net.ipv4.conf.all.accept_redirects=0 }
 foreground { sysctl -q -w net.ipv4.conf.all.accept_source_route=0 }
 
-# Rete: loopback subito. L'indirizzo della scheda arriva da udhcpc
-# (servizio in /etc/service/udhcpc), i driver sono nel kernel.
+# Network: loopback now. The interface address comes from udhcpc
+# (service in /etc/service/udhcpc); the drivers are in the kernel.
 foreground { ifconfig lo 127.0.0.1 up }
 
-# Home dell'utente dino. L'initramfs assegna tutto a root: qui torna
-# all'utente 1000, con permessi stretti.
+# Home of user dino. The initramfs gives everything to root: set it back
+# to user 1000 with strict permissions.
 foreground { chown -R 1000:1000 /home/dino }
 foreground { chmod 0700 /home/dino }
 
-# Supervisore: avvia i servizi in /etc/service.
-s6-svscan /etc/service
+# DinoDebug: prepare the session logs (root only, in RAM).
+foreground { /usr/bin/dino-init-debug }
+
+# Console markers and supervisor loop: s6-svscan runs as a child; execlineb
+# stays PID 1 and never returns. If s6-svscan ends, recovery restarts it.
+foreground { /usr/bin/dino-core-supervise }
+
+# Unreachable safety line: keep PID 1 alive even if the foreground block
+# is skipped.
+foreground { sh -c "while :; do sleep 3600; done" }
