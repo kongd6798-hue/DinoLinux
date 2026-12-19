@@ -66,7 +66,7 @@ left as "not verified" rather than guessed.
     diagnostics and keeps PID 1 alive.
   - Verified in QEMU; the HP Pavilion 15 test is still **NOT VERIFIED**.
 
-### TEST 7 — HP Pavilion 15 (third physical test)
+### TEST 3 — HP Pavilion 15 (third physical test)
 
 - Hardware: HP Pavilion 15 Notebook PC, BIOS F.07, UEFI, Secure Boot disabled
 - Date: 2026-12-18 (report received in the project session)
@@ -112,7 +112,7 @@ left as "not verified" rather than guessed.
   - New ISO built and verified in QEMU (TEST 8 below). The HP Pavilion 15
     remains **NOT VERIFIED** until it reaches the desktop on that machine.
 
-### TEST 9 — HP Pavilion 15 (Live USB, first successful physical boot)
+### TEST 4 — HP Pavilion 15 (Live USB, first successful physical boot)
 
 - Hardware: HP Pavilion 15 Notebook PC, BIOS F.07, UEFI, Secure Boot disabled
 - Date: 2026-12-18 (reported by the owner in the project session)
